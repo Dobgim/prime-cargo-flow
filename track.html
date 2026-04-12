@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Track Your Package – Prime Cargo Flow</title>
+  <meta name="description" content="Track your Prime Cargo Flow shipment in real-time. Enter your tracking number for instant location, status, and ETA updates." />
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="icon" href="favicon.png" />
+  <style>
+    /* Tracking page specific animations */
+    #loadingState {
+      display: none;
+      text-align: center;
+      padding: 60px 0;
+    }
+    .track-spinner {
+      width: 40px; height: 40px;
+      border: 3px solid rgba(245,166,35,0.2);
+      border-top-color: var(--gold);
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+      margin: 0 auto 16px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+  </style>
+  <link rel="stylesheet" href="chat-widget.css" />
+</head>
+<body>
+
+<div id="page-loader">
+  <img src="logo.png" alt="Prime Cargo Flow" class="loader-logo" />
+  <div class="loader-bar"><div class="loader-fill"></div></div>
+</div>
+
+<nav class="navbar" id="navbar">
+  <a class="nav-logo" href="index.html">
+    <img src="logo.png" alt="Prime Cargo Flow Logo" />
+    <div class="nav-logo-text">
+      <span class="brand-name">PRIME CARGO</span>
+      <span class="brand-sub">FLOW</span>
+    </div>
+  </a>
+  <div class="nav-links" id="navLinks">
+    <a href="index.html">Home</a>
+    <a href="about.html">About Us</a>
+    <a href="services.html">Services</a>
+    <a href="contact.html">Contact</a>
+    <a href="track.html" class="nav-cta active">Track Package</a>
+  </div>
+  <div class="hamburger" id="hamburger"><span></span><span></span><span></span></div>
+</nav>
+
+<!-- Track Hero -->
+<div class="track-hero">
+  <h1>Track Your <span style="color:var(--gold)">Shipment</span></h1>
+  <p>Real-time updates on your cargo's location and status.</p>
+  
+  <div class="track-form-box">
+    <label class="form-label" style="text-align:left; margin-bottom:12px; display:block;">Enter your Tracking Number or Reference ID</label>
+    <div class="track-input-group" style="margin-bottom:0;">
+      <input type="text" id="trackInput" class="track-input" placeholder="e.g. PC-2024-88421" />
+      <button class="track-btn" id="trackBtn" onclick="trackPackage()">Track Package →</button>
+    </div>
+  </div>
+</div>
+
+<!-- Loading State -->
+<div id="loadingState">
+  <div class="track-spinner"></div>
+  <p style="color:var(--gray-text); font-weight:600;">Locating your shipment...</p>
+</div>
+
+<!-- Tracking Result Section -->
+<div class="tracking-result" id="trackingResult">
+  <div class="result-card">
+    <div class="result-header">
+      <div>
+        <h3 id="resId">Shipment ID: ---</h3>
+        <p style="color:rgba(255,255,255,0.7); font-size:13px; margin-top:4px;" id="resService">Service: Air Freight</p>
+      </div>
+      <div class="status-badge" id="resStatus">● IN TRANSIT</div>
+    </div>
+    
+    <div class="result-body">
+      <!-- Shipment Meta -->
+      <div class="result-meta">
+        <div class="meta-item">
+          <div class="meta-label">Origin</div>
+          <div class="meta-value" id="resOrigin">New York, USA</div>
+        </div>
+        <div class="meta-item">
+          <div class="meta-label">Destination</div>
+          <div class="meta-value" id="resDest">London, UK</div>
+        </div>
+        <div class="meta-item">
+          <div class="meta-label">Expected Delivery</div>
+          <div class="meta-value" id="resEta" style="color:var(--gold)">March 22, 2025</div>
+        </div>
+        <div class="meta-item">
+          <div class="meta-label">Weight / Pieces</div>
+          <div class="meta-value" id="resDetails">25 kg / 1 Box</div>
+        </div>
+      </div>
+
+      <hr style="border:0; border-top:1px solid var(--gray-light); margin-bottom:32px;"/>
+
+      <h4 style="font-family:'Outfit',sans-serif; font-size:18px; color:var(--navy-deep); margin-bottom:24px;">Tracking History</h4>
+      
+      <!-- Timeline -->
+      <div class="timeline" id="resTimeline">
+        <!-- Generated via JS -->
+      </div>
+      
+    </div>
+  </div>
+</div>
+
+<!-- Empty padding if no tracking -->
+<div style="height:100px;"></div>
+
+<!-- Process strip below -->
+<div style="background:var(--navy-deep); padding:60px 40px; text-align:center;">
+  <p style="color:rgba(255,255,255,0.6); font-size:15px; max-width:600px; margin:0 auto;">
+    Need help with your tracking number? It can generally be found on your shipping receipt or confirmation email. For further assistance, contact our <a href="contact.html" style="color:var(--gold); font-weight:600;">support team</a>.
+  </p>
+</div>
+
+<!-- Footer -->
+<footer>
+  <div class="footer-grid">
+    <div class="footer-brand">
+      <a class="nav-logo" href="index.html">
+        <img src="logo.png" alt="Prime Cargo Flow" style="height:48px; width:auto; border-radius:8px;" />
+        <div class="nav-logo-text"><span class="brand-name">PRIME CARGO</span><span class="brand-sub">FLOW</span></div>
+      </a>
+      <p>Your trusted partner for worldwide cargo transportation. Delivering excellence across every mile, every border, every time.</p>
+    </div>
+    <div class="footer-col">
+      <h4>Quick Links</h4>
+      <ul>
+        <li><a href="index.html">→ Home</a></li>
+        <li><a href="about.html">→ About Us</a></li>
+        <li><a href="services.html">→ Our Services</a></li>
+        <li><a href="track.html">→ Track Package</a></li>
+        <li><a href="contact.html">→ Contact Us</a></li>
+      </ul>
+    </div>
+    <div class="footer-col">
+      <h4>Contact Info</h4>
+      <div class="footer-contact-item">
+        <div class="contact-icon"><i data-lucide="map-pin"></i></div>
+        <p style="font-size:14px; color:rgba(255,255,255,0.55);">123 Cargo Avenue, NY 10001</p>
+      </div>
+      <div class="footer-contact-item">
+        <div class="contact-icon"><i data-lucide="phone"></i></div>
+        <a href="tel:+12125550199" style="font-size:14px; color:rgba(255,255,255,0.55);">+1 (212) 555-0199</a>
+      </div>
+    </div>
+  </div>
+  <div class="footer-bottom">
+    <p>© 2018 <span>Prime Cargo Flow</span>. All rights reserved.</p>
+  </div>
+</footer>
+
+  <script src="tracking-db.js"></script>
+  <script>
+window.addEventListener('load', () => setTimeout(() => document.getElementById('page-loader').classList.add('hidden'), 1800));
+window.addEventListener('scroll', () => { document.getElementById('navbar').classList.toggle('scrolled', window.scrollY > 60); });
+document.getElementById('hamburger').addEventListener('click', function(){
+  this.classList.toggle('open'); document.getElementById('navLinks').classList.toggle('open');
+});
+
+// Check if URL has tracking ID
+window.addEventListener('DOMContentLoaded', () => {
+  const urlParams = new URLSearchParams(window.location.search);
+  const trackId = urlParams.get('id');
+  if(trackId) {
+    document.getElementById('trackInput').value = trackId;
+    trackPackage();
+  }
+});
+
+document.getElementById('trackInput').addEventListener('keypress', e => {
+  if(e.key === 'Enter') trackPackage();
+});
+
+function trackPackage() {
+  const input = document.getElementById('trackInput');
+  const val = input.value.trim().toUpperCase();
+  const resSection = document.getElementById('trackingResult');
+  const loader = document.getElementById('loadingState');
+  
+  if(!val) {
+    input.focus();
+    input.style.borderColor = 'var(--gold)';
+    return;
+  }
+  
+  input.style.borderColor = '';
+  resSection.classList.remove('visible');
+  loader.style.display = 'block';
+  
+  // Simulate API delay
+  setTimeout(() => {
+    loader.style.display = 'none';
+    
+    // Get from tracking-db
+    const shipment = getShipment(val);
+    
+    if(!shipment) {
+      alert("Tracking Information Warning: We could not find any active shipment assigned to Tracking ID: '" + val + "'. Please verify the number and try again.");
+      return;
+    }
+
+    // Populate UI
+    resSection.classList.add('visible');
+    
+    document.getElementById('resId').innerText = `Tracking ID: ${shipment.id}`;
+    
+    // Shipper
+    document.getElementById('resShipperName').innerText = shipment.shipperName || 'Not Provided';
+    document.getElementById('resShipperPhone').innerText = shipment.shipperPhone || '--';
+    document.getElementById('resShipperAddress').innerText = shipment.shipperAddress || '--';
+    
+    // Receiver
+    document.getElementById('resReceiverName').innerText = shipment.receiverName || 'Not Provided';
+    document.getElementById('resReceiverPhone').innerText = shipment.receiverPhone || '--';
+    document.getElementById('resReceiverAddress').innerText = shipment.receiverAddress || '--';
+
+    // Details
+    document.getElementById('resService').innerText = `Service: ${shipment.service}`;
+    document.getElementById('resOrigin').innerText = shipment.origin;
+    document.getElementById('resDest').innerText = shipment.destination;
+    document.getElementById('resEta').innerText = shipment.eta;
+    document.getElementById('resDetails').innerText = shipment.weight;
+
+    // Status logic
+    const sBadge = document.getElementById('resStatus');
+    sBadge.innerText = "● " + shipment.status;
+    if(shipment.status === 'DELIVERED') {
+      sBadge.style.background = "rgba(34,197,94,0.2)";
+      sBadge.style.color = "var(--success)";
+      sBadge.style.borderColor = "rgba(34,197,94,0.3)";
+      document.getElementById('resEta').style.color = "var(--success)";
+    } else if (shipment.status === 'IN TRANSIT') {
+      sBadge.style.background = "rgba(245,166,35,0.15)";
+      sBadge.style.color = "var(--gold-dark)";
+      sBadge.style.borderColor = "rgba(245,166,35,0.3)";
+      document.getElementById('resEta').style.color = "var(--gold-dark)";
+    } else {
+      sBadge.style.background = "rgba(100,116,139,0.15)";
+      sBadge.style.color = "#334155";
+      sBadge.style.borderColor = "rgba(100,116,139,0.3)";
+      document.getElementById('resEta').style.color = "#334155";
+    }
+
+    // Timeline logic
+    const tLine = document.getElementById('resTimeline');
+    tLine.innerHTML = '';
+    
+    if(shipment.events && shipment.events.length > 0) {
+      shipment.events.forEach((ev, index) => {
+        // Assume first event is current/active if not delivered
+        let dotClass = 'done';
+        if (index === 0 && shipment.status !== 'DELIVERED') {
+          dotClass = 'current';
+        }
+
+        tLine.innerHTML += `
+          <div class="timeline-item">
+            <div class="timeline-dot ${dotClass}"></div>
+            <div class="timeline-time">${ev.time}</div>
+            <div class="timeline-title">${ev.title}</div>
+            <div class="timeline-loc">${ev.loc}</div>
+          </div>
+        `;
+      });
+    } else {
+      tLine.innerHTML = '<p style="color:var(--gray-text);font-size:14px;font-style:italic;">No tracking history available yet.</p>';
+    }
+
+    // Scroll to result
+    const y = resSection.getBoundingClientRect().top + window.scrollY - 100;
+    window.scrollTo({top: y, behavior: 'smooth'});
+
+  }, 800);
+}
+</script>
+
+<!-- Lucide Icons -->
+<script src="https://unpkg.com/lucide@latest"></script>
+<script>
+  setTimeout(() => {
+    lucide.createIcons();
+  }, 100);
+</script>
+
+
+  <script src="chat-widget.js"></script>
+</body>
+</html>

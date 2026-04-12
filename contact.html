@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Contact Us – Prime Cargo Flow</title>
+  <meta name="description" content="Get in touch with Prime Cargo Flow for quotes, shipment queries, and general support. Our team is available 24/7." />
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="icon" href="favicon.png" />
+  <link rel="stylesheet" href="chat-widget.css" />
+</head>
+<body>
+
+<div id="page-loader">
+  <img src="logo.png" alt="Prime Cargo Flow" class="loader-logo" />
+  <div class="loader-bar"><div class="loader-fill"></div></div>
+</div>
+
+<nav class="navbar" id="navbar">
+  <a class="nav-logo" href="index.html">
+    <img src="logo.png" alt="Prime Cargo Flow Logo" />
+    <div class="nav-logo-text">
+      <span class="brand-name">PRIME CARGO</span>
+      <span class="brand-sub">FLOW</span>
+    </div>
+  </a>
+  <div class="nav-links" id="navLinks">
+    <a href="index.html">Home</a>
+    <a href="about.html">About Us</a>
+    <a href="services.html">Services</a>
+    <a href="contact.html" class="active">Contact</a>
+    <a href="track.html" class="nav-cta">Track Package</a>
+  </div>
+  <div class="hamburger" id="hamburger"><span></span><span></span><span></span></div>
+</nav>
+
+<!-- Page Header -->
+<div class="page-header">
+  <h1>Contact <span style="color:var(--gold)">Us</span></h1>
+  <p>We're here to help. Reach out for quotes, support, or general inquiries.</p>
+  <div class="breadcrumb">
+    <a href="index.html">Home</a><span>/</span>
+    <span style="color:rgba(255,255,255,0.6)">Contact</span>
+  </div>
+</div>
+
+<div style="background:var(--off-white); padding:100px 40px;">
+  <div style="max-width:1300px; margin:0 auto;">
+    <div class="contact-grid">
+      
+      <!-- Contact Info Left -->
+      <div class="contact-info anim-fade-up">
+        <h2 style="font-family:'Outfit',sans-serif; font-size:36px; font-weight:800; color:var(--navy-deep); margin-bottom:16px;">Get In Touch</h2>
+        <p style="font-size:16px; color:var(--gray-text); line-height:1.7; margin-bottom:40px;">
+          Whether you need a custom quote for specialized cargo, or just have a question about our services, our global support team is ready to assist you 24/7.
+        </p>
+
+        <div class="contact-info-item">
+          <div class="contact-info-icon" style="color:var(--gold)"><i data-lucide="map-pin"></i></div>
+          <div class="contact-info-text">
+            <h4>Global Headquarters</h4>
+            <p>123 Cargo Avenue, Global Port District<br/>New York, NY 10001, USA</p>
+          </div>
+        </div>
+
+        <div class="contact-info-item">
+          <div class="contact-info-icon" style="color:var(--gold)"><i data-lucide="phone"></i></div>
+          <div class="contact-info-text">
+            <h4>Phone Support</h4>
+            <p>Main: <a href="tel:+12125550199">+1 (212) 555-0199</a></p>
+            <p>Toll-Free: <a href="tel:+18005558899">+1 (800) 555-8899</a></p>
+          </div>
+        </div>
+
+        <div class="contact-info-item">
+          <div class="contact-info-icon" style="color:var(--gold)"><i data-lucide="mail"></i></div>
+          <div class="contact-info-text">
+            <h4>Email Us</h4>
+            <p>General: <a href="mailto:info@primecargoflow.com">info@primecargoflow.com</a></p>
+            <p>Support: <a href="mailto:support@primecargoflow.com">support@primecargoflow.com</a></p>
+          </div>
+        </div>
+        
+        <div class="contact-info-item">
+          <div class="contact-info-icon" style="color:var(--gold)"><i data-lucide="clock"></i></div>
+          <div class="contact-info-text">
+            <h4>Working Hours</h4>
+            <p>Monday - Saturday: 8:00 AM - 8:00 PM</p>
+            <p>Sunday: Closed (Emergency dispatch available)</p>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Contact Form Right -->
+      <div class="contact-form-wrap anim-fade-up" style="animation-delay:0.2s;">
+        <h3 style="font-family:'Outfit',sans-serif; font-size:24px; font-weight:700; color:var(--navy-deep); margin-bottom:24px;">Send a Message</h3>
+        <form onsubmit="event.preventDefault(); alert('Message sent successfully! Our team will contact you shortly.'); this.reset();">
+          
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">First Name</label>
+              <input type="text" class="form-input" placeholder="John" required />
+            </div>
+            <div class="form-group">
+              <label class="form-label">Last Name</label>
+              <input type="text" class="form-input" placeholder="Doe" required />
+            </div>
+          </div>
+          
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Email Address</label>
+              <input type="email" class="form-input" placeholder="john@example.com" required />
+            </div>
+            <div class="form-group">
+              <label class="form-label">Phone Number</label>
+              <input type="tel" class="form-input" placeholder="+1 (555) 000-0000" />
+            </div>
+          </div>
+          
+          <div class="form-group">
+            <label class="form-label">Subject / Inquiry Type</label>
+            <select class="form-select" required>
+              <option value="" disabled selected>Select an option...</option>
+              <option value="quote">Request a Free Quote</option>
+              <option value="track">Tracking Issue / Inquiry</option>
+              <option value="partner">Partnership Opportunities</option>
+              <option value="general">General Information</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Message Details</label>
+            <textarea class="form-textarea" placeholder="How can we help you today? Please include any relevant details like weight, dimensions, origin, and destination if requesting a quote." required></textarea>
+          </div>
+          
+          <button type="submit" class="btn-primary" style="width:100%; justify-content:center;">Send Message →</button>
+        </form>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- Map Area Placeholder (Visual only) -->
+<div style="height:400px; width:100%; background:linear-gradient(135deg, #e8edf5, #d0dbe8); position:relative; display:flex; align-items:center; justify-content:center; overflow:hidden;">
+  <div style="position:absolute; inset:0; opacity:0.1; background-image:radial-gradient(#132244 1px, transparent 1px); background-size:20px 20px;"></div>
+  <div style="text-align:center; position:relative; z-index:1;">
+    <div style="font-size:48px; margin-bottom:12px;">🗺️</div>
+    <h3 style="font-family:'Outfit',sans-serif; color:var(--navy-deep); font-size:20px;">Global Headquarters Location</h3>
+    <p style="color:var(--gray-text); font-size:14px;">Interactive Map integration goes here</p>
+  </div>
+</div>
+
+<!-- Footer -->
+<footer>
+  <div class="footer-grid">
+    <div class="footer-brand">
+      <a class="nav-logo" href="index.html">
+        <img src="logo.png" alt="Prime Cargo Flow" style="height:48px; width:auto; border-radius:8px;" />
+        <div class="nav-logo-text"><span class="brand-name">PRIME CARGO</span><span class="brand-sub">FLOW</span></div>
+      </a>
+      <p>Your trusted partner for worldwide cargo transportation. Delivering excellence across every mile, every border, every time.</p>
+      <div class="footer-socials">
+        <div class="social-btn"><i data-lucide="facebook"></i></div><div class="social-btn"><i data-lucide="twitter"></i></div>
+        <div class="social-btn"><i data-lucide="instagram"></i></div><div class="social-btn"><i data-lucide="linkedin"></i></div>
+      </div>
+    </div>
+    <div class="footer-col">
+      <h4>Quick Links</h4>
+      <ul>
+        <li><a href="index.html">→ Home</a></li>
+        <li><a href="about.html">→ About Us</a></li>
+        <li><a href="services.html">→ Our Services</a></li>
+        <li><a href="track.html">→ Track Package</a></li>
+        <li><a href="contact.html">→ Contact Us</a></li>
+      </ul>
+    </div>
+    <div class="footer-col">
+      <h4>Our Services</h4>
+      <ul>
+        <li><a href="services.html">→ Air Freight</a></li>
+        <li><a href="services.html">→ Sea Freight</a></li>
+        <li><a href="services.html">→ Land Transport</a></li>
+        <li><a href="services.html">→ Custom Clearance</a></li>
+        <li><a href="services.html">→ Pet Relocation</a></li>
+      </ul>
+    </div>
+    <div class="footer-col">
+      <h4>Contact Info</h4>
+      <div class="footer-contact-item">
+        <div class="contact-icon"><i data-lucide="map-pin"></i></div>
+        <p style="font-size:14px; color:rgba(255,255,255,0.55);">123 Cargo Avenue, NY 10001</p>
+      </div>
+      <div class="footer-contact-item">
+        <div class="contact-icon"><i data-lucide="phone"></i></div>
+        <a href="tel:+12125550199" style="font-size:14px; color:rgba(255,255,255,0.55);">+1 (212) 555-0199</a>
+      </div>
+      <div class="footer-contact-item">
+        <div class="contact-icon"><i data-lucide="mail"></i></div>
+        <a href="mailto:info@primecargoflow.com" style="font-size:14px; color:rgba(255,255,255,0.55);">info@primecargoflow.com</a>
+      </div>
+    </div>
+  </div>
+  <div class="footer-bottom">
+    <p>© 2018 <span>Prime Cargo Flow</span>. All rights reserved.</p>
+    <p>Designed for reliable global shipping</p>
+  </div>
+</footer>
+
+<button class="back-top" id="backTop" onclick="window.scrollTo({top:0,behavior:'smooth'})">↑</button>
+
+<script>
+window.addEventListener('load', () => setTimeout(() => document.getElementById('page-loader').classList.add('hidden'), 1800));
+window.addEventListener('scroll', () => { document.getElementById('navbar').classList.toggle('scrolled', window.scrollY > 60); });
+document.getElementById('hamburger').addEventListener('click', function(){
+  this.classList.toggle('open'); document.getElementById('navLinks').classList.toggle('open');
+});
+const obs = new IntersectionObserver(es => es.forEach(e => { if(e.isIntersecting) e.target.classList.add('visible'); }), {threshold:0.12});
+document.querySelectorAll('.anim-fade-up').forEach(el => obs.observe(el));
+</script>
+
+<!-- Lucide Icons -->
+<script src="https://unpkg.com/lucide@latest"></script>
+<script>
+  setTimeout(() => {
+    lucide.createIcons();
+  }, 100);
+</script>
+
+
+  <script src="chat-widget.js"></script>
+</body>
+</html>

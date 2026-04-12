@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Portal - Prime Cargo Flow</title>
+  <link rel="stylesheet" href="admin.css">
+  <link rel="icon" href="favicon.png">
+</head>
+<body>
+
+  <!-- ==================== LOGIN SCREEN OVERLAY ==================== -->
+  <div id="loginContainer" class="hidden">
+    <div class="login-box">
+      <div class="login-header">
+        <img src="logo.png" alt="Prime Cargo Flow Logo">
+        <h2>Admin Portal</h2>
+        <p>Enter your credentials to manage shipments</p>
+      </div>
+
+      <div id="errorBox" class="error-msg">Invalid username or password. Please try again.</div>
+
+      <form id="loginForm">
+        <div class="form-group">
+          <label class="form-label">Username</label>
+          <input type="text" id="username" class="form-input" placeholder="Enter username" required autofocus>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Password</label>
+          <input type="password" id="password" class="form-input" placeholder="Enter password" required>
+        </div>
+
+        <button type="submit" class="btn-login" id="loginBtn">Secure Login →</button>
+      </form>
+      
+      <div style="text-align:center; margin-top:24px;">
+        <a href="index.html" style="font-size:13px; color:var(--text-light); font-weight:600; transition:color 0.2s;">← Back to Main Website</a>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- ==================== DASHBOARD CONTAINER ==================== -->
+  <div id="dashboardContainer" class="hidden">
+    <!-- Sidebar -->
+    <aside class="sidebar">
+      <div class="sidebar-header">
+        <img src="logo.png" alt="Logo">
+        <div class="sidebar-brand">PRIME CARGO<span>FLOW</span></div>
+      </div>
+      <nav class="sidebar-nav">
+        <div class="nav-item active" onclick="switchTab('dashboard')">
+          <span class="nav-icon"><i data-lucide="bar-chart-2"></i></span> Dashboard
+        </div>
+        <div class="nav-item" onclick="switchTab('shipments')">
+          <span class="nav-icon"><i data-lucide="package"></i></span> Shipments
+        </div>
+        <div class="nav-item" onclick="window.location.href='index.html'">
+          <span class="nav-icon"><i data-lucide="globe"></i></span> View Website
+        </div>
+        <div class="nav-item" style="margin-top:auto;" onclick="logoutAdmin()">
+          <span class="nav-icon">🚪</span> Logout
+        </div>
+      </nav>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+      
+      <header class="topbar">
+        <div class="topbar-title" id="pageTitle">Dashboard Overview</div>
+        <div class="topbar-user">
+          <span>Admin User</span>
+          <div class="avatar">A</div>
+        </div>
+      </header>
+
+      <div class="content-area">
+        
+        <!-- Dashboard Tab -->
+        <div id="tab-dashboard">
+          <div class="stats-grid">
+            <div class="stat-card">
+              <div class="stat-icon"><i data-lucide="package"></i></div>
+              <div class="stat-info"><h4>Total Shipments</h4><p id="statTotal">--</p></div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-icon">🚚</div>
+              <div class="stat-info"><h4>In Transit</h4><p id="statTransit">--</p></div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-icon"><i data-lucide="check-circle"></i></div>
+              <div class="stat-info"><h4>Delivered</h4><p id="statDelivered">--</p></div>
+            </div>
+          </div>
+
+          <div class="actions-bar">
+            <h3 style="color:var(--navy-deep); font-family:'Outfit',sans-serif;">Recent Shipments</h3>
+            <button class="btn btn-primary" onclick="openModal()">+ New Shipment</button>
+          </div>
+
+          <div class="card">
+            <table class="table">
+              <thead>
+                <tr>
+                  <th>Tracking ID</th>
+                  <th>Destination</th>
+                  <th>Status</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="recentTableBody">
+                <!-- Rendered via JS -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Shipments Tab -->
+        <div id="tab-shipments" style="display:none;">
+          <div class="actions-bar">
+            <h3 style="color:var(--navy-deep); font-family:'Outfit',sans-serif;">All Shipments</h3>
+            <button class="btn btn-primary" onclick="openModal()">+ Add New Shipment</button>
+          </div>
+
+          <div class="card">
+            <table class="table">
+              <thead>
+                <tr>
+                  <th>Tracking ID</th>
+                  <th>Service</th>
+                  <th>Origin</th>
+                  <th>Destination</th>
+                  <th>Status</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="allTableBody">
+                <!-- Rendered via JS -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+      </div>
+    </main>
+
+    <!-- Create/Edit Modal Wrap -->
+    <div class="modal-overlay" id="shipmentModal">
+      <div class="modal">
+        <div class="modal-header">
+          <h3 id="modalTitle">Create New Shipment</h3>
+          <button class="close-modal" onclick="closeModal()">×</button>
+        </div>
+        <form id="shipmentForm" onsubmit="handleFormSubmit(event)">
+          <div class="modal-body">
+            
+            <input type="hidden" id="formId"> <!-- Hidden ID for auto generation -->
+
+            <!-- Shipper Details -->
+            <h4 style="margin-bottom:12px; color:var(--navy-deep); border-bottom:1px solid var(--border); padding-bottom:6px;">1. Shipper Details</h4>
+            <div class="form-row">
+              <div class="form-group"><label class="form-label">Shipper Name</label><input type="text" id="shipperName" class="form-input" required></div>
+              <div class="form-group"><label class="form-label">Shipper Phone</label><input type="text" id="shipperPhone" class="form-input" required></div>
+            </div>
+            <div class="form-row">
+              <div class="form-group"><label class="form-label">Shipper Email</label><input type="email" id="shipperEmail" class="form-input"></div>
+              <div class="form-group"><label class="form-label">Shipper Address</label><input type="text" id="shipperAddress" class="form-input" required></div>
+            </div>
+
+            <!-- Receiver Details -->
+            <h4 style="margin-top:16px; margin-bottom:12px; color:var(--navy-deep); border-bottom:1px solid var(--border); padding-bottom:6px;">2. Receiver Details</h4>
+            <div class="form-row">
+              <div class="form-group"><label class="form-label">Receiver Name</label><input type="text" id="receiverName" class="form-input" required></div>
+              <div class="form-group"><label class="form-label">Receiver Phone</label><input type="text" id="receiverPhone" class="form-input" required></div>
+            </div>
+            <div class="form-row">
+              <div class="form-group"><label class="form-label">Receiver Email</label><input type="email" id="receiverEmail" class="form-input"></div>
+              <div class="form-group"><label class="form-label">Receiver Address</label><input type="text" id="receiverAddress" class="form-input" required></div>
+            </div>
+
+            <!-- Shipment Details -->
+            <h4 style="margin-top:16px; margin-bottom:12px; color:var(--navy-deep); border-bottom:1px solid var(--border); padding-bottom:6px;">3. Shipment Details</h4>
+            <div class="form-row">
+              <div class="form-group">
+                <label class="form-label">Service Type</label>
+                <select id="formService" class="form-select" required>
+                  <option value="Air Freight">Air Freight</option>
+                  <option value="Sea Freight">Sea Freight</option>
+                  <option value="Land Transport">Land Transport</option>
+                  <option value="Pet Relocation">Pet Relocation</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Current Status</label>
+                <select id="formStatus" class="form-select" required>
+                  <option value="PENDING">PENDING</option>
+                  <option value="IN TRANSIT">IN TRANSIT</option>
+                  <option value="DELIVERED">DELIVERED</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label class="form-label">Origin Location</label>
+                <input type="text" id="formOrigin" class="form-input" placeholder="e.g. New York, USA" required>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Destination Location</label>
+                <input type="text" id="formDest" class="form-input" placeholder="e.g. London, UK" required>
+              </div>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label class="form-label">Weight & Details</label>
+                <input type="text" id="formWeight" class="form-input" placeholder="e.g. 25 kg / 1 Box" required>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Estimated Delivery (ETA)</label>
+                <input type="text" id="formEta" class="form-input" placeholder="e.g. March 22, 2025" required>
+              </div>
+            </div>
+
+            <!-- Timeline Events Editor -->
+            <div class="events-container">
+              <div class="events-header">
+                <label class="form-label" style="margin:0;">Tracking History (Timeline)</label>
+                <button type="button" class="btn btn-outline" style="padding:4px 8px; font-size:12px;" onclick="addEventRow()">+ Add Event</button>
+              </div>
+              <div id="eventsList">
+                <!-- Dynamically populated rows -->
+              </div>
+            </div>
+
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-outline" onclick="closeModal()">Cancel</button>
+            <button type="submit" class="btn btn-primary" id="saveBtn">Generate Code & Save</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- ==================== SCRIPTS ==================== -->
+  <script src="tracking-db.js"></script>
+  <script>
+    // --- 1. Authentication Logic ---
+    const loginWrapper = document.getElementById('loginContainer');
+    const dashboardWrapper = document.getElementById('dashboardContainer');
+
+    function checkAuth() {
+      if(sessionStorage.getItem('admin_authenticated') === 'true') {
+        loginWrapper.classList.add('hidden');
+        dashboardWrapper.classList.remove('hidden');
+        renderDashboard(); // load data since we are authed
+      } else {
+        dashboardWrapper.classList.add('hidden');
+        loginWrapper.classList.remove('hidden');
+        document.getElementById('username').focus();
+      }
+    }
+
+    // Run auth check on load
+    checkAuth();
+
+    // Handle Login Form
+    document.getElementById('loginForm').addEventListener('submit', function(e) {
+      e.preventDefault();
+      
+      const user = document.getElementById('username').value.trim();
+      const pass = document.getElementById('password').value;
+      const errorBox = document.getElementById('errorBox');
+      const btn = document.getElementById('loginBtn');
+      
+      errorBox.classList.remove('show');
+      
+      // Exact Hardcoded credentials
+      if (user === 'admin' && pass === 'admin123') {
+        sessionStorage.setItem('admin_authenticated', 'true');
+        
+        btn.style.background = 'var(--success)';
+        btn.style.color = '#fff';
+        btn.innerText = 'Authenticating...';
+        
+        setTimeout(() => {
+          checkAuth(); // toggle visibility
+          // reset button for next time
+          btn.style.background = '';
+          btn.style.color = '';
+          btn.innerText = 'Secure Login →';
+          document.getElementById('loginForm').reset();
+        }, 500);
+      } else {
+        errorBox.classList.add('show');
+        document.getElementById('password').value = '';
+        document.getElementById('password').focus();
+      }
+    });
+
+    // Handle Logout
+    function logoutAdmin() {
+      sessionStorage.removeItem('admin_authenticated');
+      switchTab('dashboard'); // reset to defaut tab for next login
+      checkAuth(); // toggle visibility back to login screen
+    }
+
+    // --- 2. Dashboard Logic ---
+    let isEditing = false;
+
+    // View Navigation
+    function switchTab(tabId) {
+      document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+      event.currentTarget.classList.add('active');
+      
+      document.getElementById('tab-dashboard').style.display = 'none';
+      document.getElementById('tab-shipments').style.display = 'none';
+      document.getElementById('tab-' + tabId).style.display = 'block';
+
+      if(tabId === 'dashboard') {
+        document.getElementById('pageTitle').innerText = 'Dashboard Overview';
+        renderDashboard();
+      } else {
+        document.getElementById('pageTitle').innerText = 'All Shipments Management';
+        renderShipments();
+      }
+    }
+
+    // Rendering Data
+    function renderDashboard() {
+      const shipments = getAllShipments();
+      
+      document.getElementById('statTotal').innerText = shipments.length;
+      document.getElementById('statTransit').innerText = shipments.filter(s => s.status === 'IN TRANSIT').length;
+      document.getElementById('statDelivered').innerText = shipments.filter(s => s.status === 'DELIVERED').length;
+
+      const tbody = document.getElementById('recentTableBody');
+      tbody.innerHTML = '';
+      const recent = shipments.slice(0, 5);
+      recent.forEach(s => {
+        let badge = s.status === 'DELIVERED' ? 'status-delivered' : (s.status === 'IN TRANSIT' ? 'status-transit' : 'status-pending');
+        tbody.innerHTML += `
+          <tr>
+            <td class="id-cell">${s.id}</td>
+            <td>${s.destination}</td>
+            <td><span class="status-badge ${badge}">${s.status}</span></td>
+            <td>
+              <button class="action-btn" onclick="editShipment('${s.id}')" title="Edit">✏️</button>
+              <a class="action-btn" href="track.html?id=${s.id}" target="_blank" title="View Track">👁️</a>
+            </td>
+          </tr>
+        `;
+      });
+    }
+
+    function renderShipments() {
+      const shipments = getAllShipments();
+      const tbody = document.getElementById('allTableBody');
+      tbody.innerHTML = '';
+      shipments.forEach(s => {
+        let badge = s.status === 'DELIVERED' ? 'status-delivered' : (s.status === 'IN TRANSIT' ? 'status-transit' : 'status-pending');
+        tbody.innerHTML += `
+          <tr>
+            <td class="id-cell">${s.id}</td>
+            <td>${s.service}</td>
+            <td>${s.origin}</td>
+            <td>${s.destination}</td>
+            <td><span class="status-badge ${badge}">${s.status}</span></td>
+            <td>
+              <button class="action-btn" onclick="editShipment('${s.id}')" title="Edit">✏️</button>
+              <a class="action-btn" href="track.html?id=${s.id}" target="_blank" title="View Track">👁️</a>
+              <button class="action-btn" style="color:var(--danger);" onclick="deleteShipmentPrompt('${s.id}')" title="Delete">🗑️</button>
+            </td>
+          </tr>
+        `;
+      });
+    }
+
+    // Modal & Form Logic
+    function generateTrackingId() {
+      // Format: PC-YYMMDD-XXXX
+      const date = new Date();
+      const yy = String(date.getFullYear()).slice(-2);
+      const mm = String(date.getMonth() + 1).padStart(2, '0');
+      const dd = String(date.getDate()).padStart(2, '0');
+      const randomStr = Math.random().toString(36).substring(2, 6).toUpperCase();
+      return `PC-${yy}${mm}${dd}-${randomStr}`;
+    }
+
+    function openModal() {
+      isEditing = false;
+      document.getElementById('modalTitle').innerText = 'Create New Shipment';
+      document.getElementById('shipmentForm').reset();
+      
+      // Leave ID empty, it will be generated on Save
+      document.getElementById('formId').value = '';
+      
+      document.getElementById('eventsList').innerHTML = ''; 
+      addEventRow(); 
+      document.getElementById('shipmentModal').classList.add('active');
+    }
+
+    function closeModal() {
+      document.getElementById('shipmentModal').classList.remove('active');
+    }
+
+    function editShipment(id) {
+      isEditing = true;
+      const s = getShipment(id);
+      document.getElementById('modalTitle').innerText = 'Edit Shipment ' + id;
+      
+      document.getElementById('formId').value = s.id;
+      
+      // Shipper
+      document.getElementById('shipperName').value = s.shipperName || '';
+      document.getElementById('shipperPhone').value = s.shipperPhone || '';
+      document.getElementById('shipperEmail').value = s.shipperEmail || '';
+      document.getElementById('shipperAddress').value = s.shipperAddress || '';
+      
+      // Receiver
+      document.getElementById('receiverName').value = s.receiverName || '';
+      document.getElementById('receiverPhone').value = s.receiverPhone || '';
+      document.getElementById('receiverEmail').value = s.receiverEmail || '';
+      document.getElementById('receiverAddress').value = s.receiverAddress || '';
+      
+      // Shipment
+      document.getElementById('formService').value = s.service;
+      document.getElementById('formOrigin').value = s.origin;
+      document.getElementById('formDest').value = s.destination;
+      document.getElementById('formWeight').value = s.weight;
+      document.getElementById('formEta').value = s.eta;
+      document.getElementById('formStatus').value = s.status;
+
+      const eList = document.getElementById('eventsList');
+      eList.innerHTML = '';
+      if(s.events && s.events.length > 0) {
+        s.events.forEach(ev => addEventRow(ev.time, ev.title, ev.loc));
+      } else {
+        addEventRow();
+      }
+
+      document.getElementById('shipmentModal').classList.add('active');
+    }
+
+    function deleteShipmentPrompt(id) {
+      if(confirm('Are you sure you want to delete shipment ' + id + '?')) {
+        deleteShipment(id);
+        renderShipments();
+        renderDashboard();
+      }
+    }
+
+    // Events timeline logic
+    function addEventRow(time='', title='', loc='') {
+      const id = Date.now() + Math.random().toString(16).slice(2);
+      const row = document.createElement('div');
+      row.className = 'event-item';
+      row.id = 'ev-' + id;
+      row.innerHTML = `
+        <button type="button" class="event-remove" onclick="document.getElementById('ev-${id}').remove()">×</button>
+        <div class="event-item-top">
+          <input type="text" class="form-input ev-time" placeholder="Time (e.g. Today, 10:45 AM)" value="${time}" required>
+          <input type="text" class="form-input ev-title" placeholder="Event Title (e.g. Out for Delivery)" value="${title}" required>
+        </div>
+        <input type="text" class="form-input ev-loc" placeholder="Location Details (e.g. London, UK)" value="${loc}" required>
+      `;
+      document.getElementById('eventsList').appendChild(row);
+    }
+
+    function handleFormSubmit(e) {
+      e.preventDefault();
+      
+      let id = document.getElementById('formId').value.trim();
+      
+      // If no ID (New Shipment), generate it NOW
+      if (!isEditing && !id) {
+        id = generateTrackingId();
+      }
+      
+      if(!isEditing && getShipment(id)) {
+        alert("Tracking ID match found! Generating a fresh unique code for you...");
+        id = generateTrackingId();
+      }
+
+      const events = [];
+      document.querySelectorAll('.event-item').forEach(el => {
+        events.push({
+          time: el.querySelector('.ev-time').value.trim(),
+          title: el.querySelector('.ev-title').value.trim(),
+          loc: el.querySelector('.ev-loc').value.trim()
+        });
+      });
+
+      const shipment = {
+        id: id,
+        
+        // Shipper
+        shipperName: document.getElementById('shipperName').value.trim(),
+        shipperPhone: document.getElementById('shipperPhone').value.trim(),
+        shipperEmail: document.getElementById('shipperEmail').value.trim(),
+        shipperAddress: document.getElementById('shipperAddress').value.trim(),
+        
+        // Receiver
+        receiverName: document.getElementById('receiverName').value.trim(),
+        receiverPhone: document.getElementById('receiverPhone').value.trim(),
+        receiverEmail: document.getElementById('receiverEmail').value.trim(),
+        receiverAddress: document.getElementById('receiverAddress').value.trim(),
+
+        // Details
+        service: document.getElementById('formService').value,
+        origin: document.getElementById('formOrigin').value.trim(),
+        destination: document.getElementById('formDest').value.trim(),
+        weight: document.getElementById('formWeight').value.trim(),
+        eta: document.getElementById('formEta').value.trim(),
+        status: document.getElementById('formStatus').value,
+        events: events
+      };
+
+      saveShipment(shipment);
+      closeModal();
+      
+      if (!isEditing) {
+        alert(`SUCCESS! Shipment Created.\n\nGenerated Tracking Code:\n${id}\n\nPlease copy this code and share it with the customer.`);
+      }
+      
+      renderDashboard();
+      if(document.getElementById('tab-shipments').style.display === 'block') {
+        renderShipments();
+      }
+    }
+  </script>
+
+<!-- Lucide Icons -->
+<script src="https://unpkg.com/lucide@latest"></script>
+<script>
+  setTimeout(() => {
+    lucide.createIcons();
+  }, 100);
+</script>
+</body>
+</html>
