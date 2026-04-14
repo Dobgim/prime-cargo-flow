@@ -472,14 +472,25 @@
 <!-- Back to top -->
 <button class="back-top" id="backTop" onclick="window.scrollTo({top:0,behavior:'smooth'})">↑</button>
 
+<!-- Supabase Client -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="supabase-config.js"></script>
 <script src="tracking-db.js"></script>
 <script>
-// ===== Loader =====
-window.addEventListener('load', () => {
+// ===== Loader (guaranteed dismiss) =====
+// Use DOMContentLoaded instead of 'load' to avoid waiting for heavy images/CDNs
+document.addEventListener('DOMContentLoaded', () => {
   setTimeout(() => {
     document.getElementById('page-loader').classList.add('hidden');
-  }, 1800);
+  }, 1500);
 });
+// Safety net: force-hide loader after 4s no matter what
+setTimeout(() => {
+  const loader = document.getElementById('page-loader');
+  if (loader && !loader.classList.contains('hidden')) {
+    loader.classList.add('hidden');
+  }
+}, 4000);
 
 // ===== Navbar scroll =====
 const navbar = document.getElementById('navbar');

@@ -163,9 +163,13 @@
   </div>
 </footer>
 
+  <!-- Supabase Client -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="supabase-config.js"></script>
   <script src="tracking-db.js"></script>
   <script>
-window.addEventListener('load', () => setTimeout(() => document.getElementById('page-loader').classList.add('hidden'), 1800));
+window.addEventListener('DOMContentLoaded', () => setTimeout(() => document.getElementById('page-loader').classList.add('hidden'), 1500));
+setTimeout(() => { const l = document.getElementById('page-loader'); if (l && !l.classList.contains('hidden')) l.classList.add('hidden'); }, 4000);
 window.addEventListener('scroll', () => { document.getElementById('navbar').classList.toggle('scrolled', window.scrollY > 60); });
 document.getElementById('hamburger').addEventListener('click', function(){
   this.classList.toggle('open'); document.getElementById('navLinks').classList.toggle('open');

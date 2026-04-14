@@ -87,6 +87,7 @@ ul { list-style: none; }
 #page-loader.hidden {
   opacity: 0;
   visibility: hidden;
+  pointer-events: none;
 }
 
 .loader-logo {
@@ -108,7 +109,7 @@ ul { list-style: none; }
   height: 100%;
   background: linear-gradient(90deg, var(--gold), var(--gold-light));
   border-radius: 2px;
-  animation: load-progress 1.8s ease forwards;
+  animation: load-progress 1.5s ease forwards;
 }
 
 @keyframes load-progress {

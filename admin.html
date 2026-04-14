@@ -246,8 +246,13 @@
   </div>
 
 
-  <!-- ==================== SCRIPTS ==================== -->
+  <!-- Supabase Client -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="supabase-config.js"></script>
   <script src="tracking-db.js"></script>
+  <!-- EmailJS for notifications -->
+  <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+  <script src="email-notifications.js"></script>
   <script>
     // --- 1. Authentication Logic ---
     const loginWrapper = document.getElementById('loginContainer');
@@ -257,7 +262,7 @@
       if(sessionStorage.getItem('admin_authenticated') === 'true') {
         loginWrapper.classList.add('hidden');
         dashboardWrapper.classList.remove('hidden');
-        renderDashboard(); // load data since we are authed
+        loadDashboardData(); // load data since we are authed
       } else {
         dashboardWrapper.classList.add('hidden');
         loginWrapper.classList.remove('hidden');
@@ -269,7 +274,7 @@
     checkAuth();
 
     // Handle Login Form
-    document.getElementById('loginForm').addEventListener('submit', function(e) {
+    document.getElementById('loginForm').addEventListener('submit', async function(e) {
       e.preventDefault();
       
       const user = document.getElementById('username').value.trim();
@@ -278,35 +283,59 @@
       const btn = document.getElementById('loginBtn');
       
       errorBox.classList.remove('show');
+      btn.innerText = 'Authenticating...';
+      btn.disabled = true;
       
-      // Exact Hardcoded credentials
+      let authenticated = false;
+
+      // Method 1: Hardcoded admin credentials
       if (user === 'admin' && pass === 'admin123') {
+        authenticated = true;
+      }
+      
+      // Method 2: Try Supabase auth (email login)
+      if (!authenticated && typeof loginAdmin === 'function') {
+        // If user entered email format, try Supabase auth
+        const emailToTry = user.includes('@') ? user : user + '@primecargoflow.com';
+        try {
+          const result = await loginAdmin(emailToTry, pass);
+          if (result.success) authenticated = true;
+        } catch (err) {
+          console.log('Supabase auth attempt:', err.message);
+        }
+      }
+      
+      if (authenticated) {
         sessionStorage.setItem('admin_authenticated', 'true');
-        
         btn.style.background = 'var(--success)';
         btn.style.color = '#fff';
-        btn.innerText = 'Authenticating...';
+        btn.innerText = '✅ Access Granted';
         
         setTimeout(() => {
-          checkAuth(); // toggle visibility
-          // reset button for next time
+          checkAuth();
           btn.style.background = '';
           btn.style.color = '';
           btn.innerText = 'Secure Login →';
+          btn.disabled = false;
           document.getElementById('loginForm').reset();
         }, 500);
       } else {
         errorBox.classList.add('show');
+        btn.innerText = 'Secure Login →';
+        btn.disabled = false;
         document.getElementById('password').value = '';
         document.getElementById('password').focus();
       }
     });
 
     // Handle Logout
-    function logoutAdmin() {
+    async function logoutAdmin() {
+      if (typeof logoutAdminAuth === 'function') {
+        await logoutAdminAuth();
+      }
       sessionStorage.removeItem('admin_authenticated');
-      switchTab('dashboard'); // reset to defaut tab for next login
-      checkAuth(); // toggle visibility back to login screen
+      switchTab('dashboard');
+      checkAuth();
     }
 
     // --- 2. Dashboard Logic ---
@@ -330,10 +359,26 @@
       }
     }
 
-    // Rendering Data
+    // Load data from Supabase (async)
+    async function loadDashboardData() {
+      try {
+        const shipments = await getAllShipmentsAsync();
+        // Also update localStorage cache for sync functions
+        localStorage.setItem(DB_KEY, JSON.stringify(shipments));
+        renderDashboardWithData(shipments);
+      } catch (err) {
+        console.warn('Async load failed, using sync fallback:', err.message);
+        renderDashboard();
+      }
+    }
+
+    // Rendering Data (sync fallback)
     function renderDashboard() {
       const shipments = getAllShipments();
-      
+      renderDashboardWithData(shipments);
+    }
+
+    function renderDashboardWithData(shipments) {
       document.getElementById('statTotal').innerText = shipments.length;
       document.getElementById('statTransit').innerText = shipments.filter(s => s.status === 'IN TRANSIT').length;
       document.getElementById('statDelivered').innerText = shipments.filter(s => s.status === 'DELIVERED').length;
@@ -357,8 +402,14 @@
       });
     }
 
-    function renderShipments() {
-      const shipments = getAllShipments();
+    async function renderShipments() {
+      let shipments;
+      try {
+        shipments = await getAllShipmentsAsync();
+        localStorage.setItem(DB_KEY, JSON.stringify(shipments));
+      } catch (err) {
+        shipments = getAllShipments();
+      }
       const tbody = document.getElementById('allTableBody');
       tbody.innerHTML = '';
       shipments.forEach(s => {
@@ -471,7 +522,7 @@
       document.getElementById('eventsList').appendChild(row);
     }
 
-    function handleFormSubmit(e) {
+    async function handleFormSubmit(e) {
       e.preventDefault();
       
       let id = document.getElementById('formId').value.trim();
@@ -484,6 +535,13 @@
       if(!isEditing && getShipment(id)) {
         alert("Tracking ID match found! Generating a fresh unique code for you...");
         id = generateTrackingId();
+      }
+
+      // Get the OLD status before saving (for status change detection)
+      let oldStatus = null;
+      if (isEditing) {
+        const existingShipment = getShipment(id);
+        if (existingShipment) oldStatus = existingShipment.status;
       }
 
       const events = [];
@@ -523,9 +581,32 @@
       saveShipment(shipment);
       closeModal();
       
+      // === EMAIL NOTIFICATIONS ===
       if (!isEditing) {
+        // NEW SHIPMENT: Notify both shipper and receiver
         alert(`SUCCESS! Shipment Created.\n\nGenerated Tracking Code:\n${id}\n\nPlease copy this code and share it with the customer.`);
+        
+        if (typeof notifyShipmentCreated === 'function') {
+          notifyShipmentCreated(shipment).then(results => {
+            const sent = results.filter(r => r.success);
+            if (sent.length > 0) {
+              console.log(`📧 ${sent.length} notification email(s) sent successfully.`);
+            }
+          }).catch(err => console.warn('Email notification error:', err));
+        }
+      } else {
+        // EDITING: Check if status changed
+        const newStatus = shipment.status;
+        if (oldStatus && oldStatus !== newStatus && typeof notifyStatusChanged === 'function') {
+          notifyStatusChanged(shipment, oldStatus).then(results => {
+            const sent = results.filter(r => r.success);
+            if (sent.length > 0) {
+              console.log(`📧 Status update: ${sent.length} notification(s) sent (${oldStatus} → ${newStatus}).`);
+            }
+          }).catch(err => console.warn('Email notification error:', err));
+        }
       }
+      // === END EMAIL NOTIFICATIONS ===
       
       renderDashboard();
       if(document.getElementById('tab-shipments').style.display === 'block') {

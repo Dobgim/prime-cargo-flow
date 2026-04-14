@@ -143,13 +143,27 @@
   </div>
 </div>
 
-<!-- Map Area Placeholder (Visual only) -->
-<div style="height:400px; width:100%; background:linear-gradient(135deg, #e8edf5, #d0dbe8); position:relative; display:flex; align-items:center; justify-content:center; overflow:hidden;">
-  <div style="position:absolute; inset:0; opacity:0.1; background-image:radial-gradient(#132244 1px, transparent 1px); background-size:20px 20px;"></div>
-  <div style="text-align:center; position:relative; z-index:1;">
-    <div style="font-size:48px; margin-bottom:12px;">🗺️</div>
-    <h3 style="font-family:'Outfit',sans-serif; color:var(--navy-deep); font-size:20px;">Global Headquarters Location</h3>
-    <p style="color:var(--gray-text); font-size:14px;">Interactive Map integration goes here</p>
+<!-- Google Maps Embed -->
+<div style="height:400px; width:100%; position:relative; overflow:hidden;">
+  <iframe 
+    src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3023.0731395507985!2d-74.00020568459267!3d40.74844797932805!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x89c259a3f71c5cf1%3A0x2a78e5535c590aee!2sNew%20York%2C%20NY%2010001!5e0!3m2!1sen!2sus!4v1700000000000" 
+    width="100%" 
+    height="100%" 
+    style="border:0; display:block;" 
+    allowfullscreen="" 
+    loading="lazy" 
+    referrerpolicy="no-referrer-when-downgrade"
+    title="Prime Cargo Flow - Global Headquarters Location">
+  </iframe>
+  <!-- Map overlay label -->
+  <div style="position:absolute; bottom:20px; left:20px; background:rgba(10,22,40,0.9); backdrop-filter:blur(10px); padding:14px 20px; border-radius:10px; border:1px solid rgba(245,166,35,0.3); z-index:2;">
+    <div style="display:flex; align-items:center; gap:10px;">
+      <div style="width:36px; height:36px; background:linear-gradient(135deg,#f5a623,#d4881a); border-radius:8px; display:flex; align-items:center; justify-content:center; color:#0a1628; font-size:18px;">📍</div>
+      <div>
+        <div style="font-family:'Outfit',sans-serif; font-weight:700; color:#fff; font-size:14px;">Prime Cargo Flow HQ</div>
+        <div style="font-size:12px; color:rgba(255,255,255,0.6);">123 Cargo Avenue, New York, NY 10001</div>
+      </div>
+    </div>
   </div>
 </div>
 
@@ -212,7 +226,8 @@
 <button class="back-top" id="backTop" onclick="window.scrollTo({top:0,behavior:'smooth'})">↑</button>
 
 <script>
-window.addEventListener('load', () => setTimeout(() => document.getElementById('page-loader').classList.add('hidden'), 1800));
+window.addEventListener('DOMContentLoaded', () => setTimeout(() => document.getElementById('page-loader').classList.add('hidden'), 1500));
+setTimeout(() => { const l = document.getElementById('page-loader'); if (l && !l.classList.contains('hidden')) l.classList.add('hidden'); }, 4000);
 window.addEventListener('scroll', () => { document.getElementById('navbar').classList.toggle('scrolled', window.scrollY > 60); });
 document.getElementById('hamburger').addEventListener('click', function(){
   this.classList.toggle('open'); document.getElementById('navLinks').classList.toggle('open');

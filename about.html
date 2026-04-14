@@ -322,7 +322,8 @@
 <button class="back-top" id="backTop" onclick="window.scrollTo({top:0,behavior:'smooth'})">↑</button>
 
 <script>
-window.addEventListener('load', () => setTimeout(() => document.getElementById('page-loader').classList.add('hidden'), 1800));
+window.addEventListener('DOMContentLoaded', () => setTimeout(() => document.getElementById('page-loader').classList.add('hidden'), 1500));
+setTimeout(() => { const l = document.getElementById('page-loader'); if (l && !l.classList.contains('hidden')) l.classList.add('hidden'); }, 4000);
 window.addEventListener('scroll', () => {
   document.getElementById('navbar').classList.toggle('scrolled', window.scrollY > 60);
   document.getElementById('backTop').classList.toggle('visible', window.scrollY > 400);
