@@ -39,46 +39,42 @@ function buildCurve(a,b){
   return pts;
 }
 
-// ===== Animate package marker along curve =====
-function animatePackage(targetPct){
+window.liveShipmentPos = 0; // Start fresh from origin when page loads
+
+// ===== Live continuous animation & polling =====
+function startLiveAnimation() {
   if(!curvePoints.length||!pkgMarker)return;
-  const targetIdx=Math.floor((targetPct/100)*(curvePoints.length-1));
-  let currentIdx=0;
-  // Find current position
-  const cur=pkgMarker.getLatLng();
-  let minDist=Infinity;
-  curvePoints.forEach((p,i)=>{
-    const d=Math.pow(p[0]-cur.lat,2)+Math.pow(p[1]-cur.lng,2);
-    if(d<minDist){minDist=d;currentIdx=i}
-  });
+  if(window.animTimer) clearInterval(window.animTimer);
 
-  if(currentIdx===targetIdx)return;
-  const step=currentIdx<targetIdx?1:-1;
-  let i=currentIdx;
+  window.animTimer = setInterval(() => {
+    let status = window.liveShipmentStatus || 'PENDING';
 
-  function tick(){
-    if((step>0&&i>=targetIdx)||(step<0&&i<=targetIdx)){
-      pkgMarker.setLatLng(curvePoints[targetIdx]);
-      return;
+    if(status === 'PENDING' || status === 'ON HOLD') {
+      // Do nothing -> Pauses directly on the spot
+    } else if (status === 'DELIVERED') {
+      // Zip quickly to the end and stop
+      window.liveShipmentPos += 0.8; 
+    } else {
+      // IN TRANSIT, PICKED UP, OUT FOR DELIVERY
+      // Move steadily forward from wherever it currently is!
+      window.liveShipmentPos += 0.015; 
     }
-    i+=step;
-    pkgMarker.setLatLng(curvePoints[i]);
-    animFrame=requestAnimationFrame(tick);
-  }
-  if(animFrame)cancelAnimationFrame(animFrame);
-  // Use interval for slower, smoother movement
-  let pos=currentIdx;
-  const timer=setInterval(()=>{
-    if((step>0&&pos>=targetIdx)||(step<0&&pos<=targetIdx)){
-      clearInterval(timer);
-      pkgMarker.setLatLng(curvePoints[targetIdx]);
-      return;
+
+    if(window.liveShipmentPos < 0) window.liveShipmentPos = 0;
+    if(window.liveShipmentPos >= curvePoints.length - 1) {
+      window.liveShipmentPos = curvePoints.length - 1;
+      if (status === 'DELIVERED') clearInterval(window.animTimer);
     }
-    pos+=step*2; // move 2 points per frame for smooth speed
-    if(pos<0)pos=0;
-    if(pos>=curvePoints.length)pos=curvePoints.length-1;
-    pkgMarker.setLatLng(curvePoints[pos]);
-  },16); // ~60fps
+    
+    // Interpolate for ultra-smooth sub-point movement
+    const p1 = Math.floor(window.liveShipmentPos);
+    const p2 = Math.min(p1 + 1, curvePoints.length - 1);
+    const fract = window.liveShipmentPos - p1;
+    const lat = curvePoints[p1][0] + (curvePoints[p2][0] - curvePoints[p1][0]) * fract;
+    const lng = curvePoints[p1][1] + (curvePoints[p2][1] - curvePoints[p1][1]) * fract;
+    
+    pkgMarker.setLatLng([lat, lng]);
+  }, 30); // smooth 30fps steady movement
 }
 
 // ===== Build map =====
@@ -125,7 +121,7 @@ async function buildMap(origin,dest,status){
   pkgMarker.bindPopup('<div style="font-weight:700;font-size:13px">📦 Your Package</div><div style="font-size:12px;color:#555">Status: '+status+'</div>');
 
   // Animate package sliding to current position
-  setTimeout(()=>animatePackage(pct),600);
+  setTimeout(startLiveAnimation, 600);
   setTimeout(()=>map.invalidateSize(),300);
 }
 
@@ -208,14 +204,33 @@ async function trackPackage(){
     }else{tl.innerHTML='<p style="color:#94a3b8;font-size:13px;font-style:italic">No tracking events recorded yet.</p>'}
 
     // Map
+    window.liveShipmentStatus = s.status;
     if(s.origin&&s.destination)buildMap(s.origin,s.destination,s.status);
+
+    // Live Polling
+    if(window.livePollTimer) clearInterval(window.livePollTimer);
+    window.livePollTimer = setInterval(async () => {
+      try {
+        const fresh = await (typeof getShipmentAsync === 'function' ? getShipmentAsync(val) : getShipment(val));
+        if(fresh) {
+          window.liveShipmentStatus = fresh.status;
+          document.getElementById('rPill').textContent='● '+fresh.status;
+          document.getElementById('rPill').className='pill '+pillClass(fresh.status);
+          if(pkgMarker && pkgMarker.getPopup()) pkgMarker.getPopup().setContent('<div style="font-weight:700;font-size:13px">📦 Your Package</div><div style="font-size:12px;color:#555">Status: '+fresh.status+'</div>');
+           
+          const pct=STATUS_PCT[fresh.status]||0;
+          document.getElementById('pFill').style.width=pct+'%';
+          const si=STATUS_STEPS.indexOf(fresh.status);
+          for(let i=0;i<5;i++){document.getElementById('pL'+i).className=i<=si?'on':''}
+        }
+      } catch(e){}
+    }, 4000);
 
     // Scroll
     setTimeout(()=>{
       const y=res.getBoundingClientRect().top+window.scrollY-100;
       window.scrollTo({top:y,behavior:'smooth'});
     },200);
-  },900);
 }
 
 // ===== Download PDF =====
