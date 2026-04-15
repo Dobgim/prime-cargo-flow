@@ -264,13 +264,18 @@ document.getElementById('hamburger').addEventListener('click',function(){this.cl
 // ===== Globals =====
 let map=null, pkgMarker=null, curvePoints=[], animFrame=null;
 
-// ===== Geocode via Nominatim =====
+// ===== Geocode via Google Maps =====
 async function geocode(place){
   try{
-    const r=await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(place)}&limit=1`);
+    const r=await fetch(`https://maps.googleapis.com/maps/api/geocode/json?address=${encodeURIComponent(place)}&key=AIzaSyBpxYpVUtQlXjQgBCJNDvLkADlgTQ9IbLs`);
     const d=await r.json();
-    if(d&&d.length)return[parseFloat(d[0].lat),parseFloat(d[0].lon)];
-  }catch(e){}
+    if(d && d.results && d.results.length > 0) {
+      const loc = d.results[0].geometry.location;
+      return [parseFloat(loc.lat), parseFloat(loc.lng)];
+    }
+  }catch(e){
+    console.error("Geocoding failed", e);
+  }
   return null;
 }
 
