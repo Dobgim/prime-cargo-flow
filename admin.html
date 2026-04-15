@@ -6,8 +6,22 @@
   <title>Admin Portal - Prime Cargo Flow</title>
   <link rel="stylesheet" href="admin.css">
   <link rel="icon" href="favicon.png">
+  <style>
+    /* ===== Toast Notifications ===== */
+    #toastContainer { position:fixed; bottom:24px; right:24px; z-index:99999; display:flex; flex-direction:column; gap:10px; }
+    .toast { display:flex; align-items:center; gap:12px; padding:14px 20px; border-radius:12px; min-width:280px; max-width:380px; font-size:13px; font-weight:600; color:#fff; box-shadow:0 8px 32px rgba(0,0,0,0.25); animation:slideIn .35s ease; }
+    .toast.success { background:linear-gradient(135deg,#16a34a,#15803d); }
+    .toast.error   { background:linear-gradient(135deg,#dc2626,#b91c1c); }
+    .toast.info    { background:linear-gradient(135deg,#0891b2,#0e7490); }
+    .toast.warning { background:linear-gradient(135deg,#d97706,#b45309); }
+    @keyframes slideIn { from{opacity:0;transform:translateX(60px)} to{opacity:1;transform:translateX(0)} }
+    @keyframes fadeOut { from{opacity:1} to{opacity:0;transform:translateX(60px)} }
+  </style>
 </head>
 <body>
+
+<!-- Toast Container -->
+<div id="toastContainer"></div>
 
   <!-- ==================== LOGIN SCREEN OVERLAY ==================== -->
   <div id="loginContainer" class="hidden">
@@ -287,6 +301,20 @@
   <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
   <script src="email-notifications.js"></script>
   <script>
+    // ===== Toast Notification System =====
+    function showToast(type, message, duration = 6000) {
+      const container = document.getElementById('toastContainer');
+      const toast = document.createElement('div');
+      const icons = { success:'✅', error:'❌', info:'📧', warning:'⚠️' };
+      toast.className = 'toast ' + type;
+      toast.innerHTML = `<span style="font-size:18px">${icons[type]||'📌'}</span><span>${message}</span>`;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.animation = 'fadeOut .4s ease forwards';
+        setTimeout(() => toast.remove(), 400);
+      }, duration);
+    }
+
     // --- 1. Authentication Logic ---
     const loginWrapper = document.getElementById('loginContainer');
     const dashboardWrapper = document.getElementById('dashboardContainer');
@@ -611,11 +639,10 @@
         }
       }
 
-      // Get the OLD status before saving (for status change detection)
-      let oldStatus = null;
+      // Capture the FULL old shipment before saving (to detect any field changes)
+      let oldShipment = null;
       if (isEditing) {
-        const existingShipment = await (typeof getShipmentAsync === 'function' ? getShipmentAsync(id) : getShipment(id));
-        if (existingShipment) oldStatus = existingShipment.status;
+        oldShipment = await (typeof getShipmentAsync === 'function' ? getShipmentAsync(id) : getShipment(id));
       }
 
       const events = [];
@@ -671,26 +698,83 @@
       // === EMAIL NOTIFICATIONS ===
       if (!isEditing) {
         // NEW SHIPMENT: Notify both shipper and receiver
-        alert(`SUCCESS! Shipment Created.\n\nGenerated Tracking Code:\n${id}\n\nPlease copy this code and share it with the customer.`);
+        showToast('info', '📦 Shipment created! Sending email notifications...');
         
         if (typeof notifyShipmentCreated === 'function') {
           notifyShipmentCreated(shipment).then(results => {
-            const sent = results.filter(r => r.success);
+            const sent   = results.filter(r => r.success);
+            const failed = results.filter(r => !r.success);
+            
             if (sent.length > 0) {
-              console.log(`📧 ${sent.length} notification email(s) sent successfully.`);
+              showToast('success', `✅ Email sent to ${sent.length} recipient(s): ${sent.map(r=>r.email).join(', ')}`);
             }
-          }).catch(err => console.warn('Email notification error:', err));
+            if (failed.length > 0) {
+              const reasons = failed.map(r => `${r.email} (${r.reason || 'unknown error'})`).join(', ');
+              showToast('error', `❌ Email FAILED for: ${reasons}`);
+              console.error('Email sending failures:', failed);
+            }
+            if (results.length === 0) {
+              showToast('warning', '⚠️ No emails sent — no shipper or receiver email was provided.');
+            }
+          }).catch(err => {
+            showToast('error', '❌ Email system error: ' + (err.message || err));
+            console.error('Email notification error:', err);
+          });
+        } else {
+          showToast('warning', '⚠️ Email system not loaded. Check that email-notifications.js is included.');
         }
       } else {
-        // EDITING: Check if status changed
-        const newStatus = shipment.status;
-        if (oldStatus && oldStatus !== newStatus && typeof notifyStatusChanged === 'function') {
-          notifyStatusChanged(shipment, oldStatus).then(results => {
-            const sent = results.filter(r => r.success);
-            if (sent.length > 0) {
-              console.log(`📧 Status update: ${sent.length} notification(s) sent (${oldStatus} → ${newStatus}).`);
+        // EDITING: Detect ALL field changes and notify
+        if (oldShipment) {
+          const TRACKED_FIELDS = [
+            { key: 'status',      label: 'Shipment Status' },
+            { key: 'origin',      label: 'Origin' },
+            { key: 'destination', label: 'Destination' },
+            { key: 'eta',         label: 'Expected Delivery Date' },
+            { key: 'service',     label: 'Service Type' },
+            { key: 'weight',      label: 'Weight' },
+            { key: 'shipDate',    label: 'Ship Date' },
+            { key: 'pieceType',   label: 'Piece Type' },
+            { key: 'description', label: 'Package Description' },
+          ];
+
+          const changes = [];
+          TRACKED_FIELDS.forEach(f => {
+            const oldVal = (oldShipment[f.key] || '').toString().trim();
+            const newVal = (shipment[f.key]    || '').toString().trim();
+            if (oldVal !== newVal) {
+              changes.push({ field: f.label, from: oldVal || '(empty)', to: newVal || '(empty)' });
             }
-          }).catch(err => console.warn('Email notification error:', err));
+          });
+
+          if (changes.length > 0) {
+            const summary = changes.map(c => `• ${c.field}: ${c.from} → ${c.to}`).join('\n');
+            showToast('info', `📧 ${changes.length} change(s) detected. Sending update emails...`);
+            console.log('Changes detected:\n' + summary);
+
+            if (typeof notifyShipmentUpdated === 'function') {
+              notifyShipmentUpdated(shipment, changes).then(results => {
+                const sent   = results.filter(r => r.success);
+                const failed = results.filter(r => !r.success);
+                if (sent.length > 0) {
+                  showToast('success', `✅ Update email sent to: ${sent.map(r => r.email).join(', ')}`);
+                }
+                if (failed.length > 0) {
+                  const reasons = failed.map(r => `${r.email} (${r.reason || 'unknown'})`).join(', ');
+                  showToast('error', `❌ Email FAILED for: ${reasons}`);
+                  console.error('Email failures:', failed);
+                }
+                if (results.length === 0) {
+                  showToast('warning', '⚠️ No emails sent — no shipper or receiver email on file.');
+                }
+              }).catch(err => {
+                showToast('error', '❌ Email error: ' + (err.message || err));
+                console.error('Update email error:', err);
+              });
+            }
+          } else {
+            console.log('No tracked field changes detected — no email sent.');
+          }
         }
       }
       // === END EMAIL NOTIFICATIONS ===
