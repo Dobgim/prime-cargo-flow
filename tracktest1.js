@@ -66,6 +66,11 @@ function startLiveAnimation() {
       if (status === 'DELIVERED') clearInterval(window.animTimer);
     }
     
+    // Remember position so we don't snap back on page refresh/re-open
+    if(window.liveShipmentId) {
+       localStorage.setItem('pkgPos_' + window.liveShipmentId, window.liveShipmentPos);
+    }
+    
     // Interpolate for ultra-smooth sub-point movement
     const p1 = Math.floor(window.liveShipmentPos);
     const p2 = Math.min(p1 + 1, curvePoints.length - 1);
@@ -113,8 +118,9 @@ async function buildMap(origin,dest,status){
     L.polyline(curvePoints.slice(0,idx+1),{color:'#0891b2',weight:4,opacity:.85}).addTo(map);
   }
 
-  // Package marker at origin first, then animate
-  pkgMarker=L.marker(curvePoints[0],{
+  // Package marker at calculated position first, then animate
+  const Lidx = Math.floor(window.liveShipmentPos || 0);
+  pkgMarker=L.marker(curvePoints[Lidx],{
     icon:L.divIcon({className:'',html:'<div class="pkg-icon">📦</div>',iconSize:[40,40],iconAnchor:[20,20]}),
     zIndexOffset:1000
   }).addTo(map);
@@ -203,8 +209,19 @@ async function trackPackage(){
       });
     }else{tl.innerHTML='<p style="color:#94a3b8;font-size:13px;font-style:italic">No tracking events recorded yet.</p>'}
 
-    // Map
+    // Map Setup
     window.liveShipmentStatus = s.status;
+    window.liveShipmentId = s.id;
+    
+    // Calculate memory position vs base status position, take max so it never goes backward
+    const basePct = STATUS_PCT[s.status] || 0;
+    const baseIdx = (basePct / 100) * 100; // 100 items in curve
+    let savedPos = parseFloat(localStorage.getItem('pkgPos_' + s.id));
+    if(isNaN(savedPos)) savedPos = 0;
+    
+    // Resume exactly where it was previously unless the new status specifies an even further base distance
+    window.liveShipmentPos = Math.max(baseIdx, savedPos);
+
     if(s.origin&&s.destination)buildMap(s.origin,s.destination,s.status);
 
     // Live Polling
