@@ -32,8 +32,8 @@
 const EMAILJS_CONFIG = {
   publicKey:  'QyL7BqnQGwisU7yH9',
   serviceId:  'service_5ddoly1',
-  templateCreated: 'shipment_created',        // Template ID for new shipment
-  templateUpdated: 'status_updated',          // Template ID for status change
+  templateCreated: 'template_3p4k6jg',        // Template ID for new shipment
+  templateUpdated: 'template_v3zbhgq',        // Template ID for status change
 };
 
 // Website domain (update this to your actual domain)
