@@ -504,9 +504,20 @@
       document.getElementById('shipmentModal').classList.remove('active');
     }
 
-    function editShipment(id) {
+    async function editShipment(id) {
       isEditing = true;
-      const s = getShipment(id);
+      let s;
+      try {
+        s = await (typeof getShipmentAsync === 'function' ? getShipmentAsync(id) : getShipment(id));
+      } catch(err) {
+        s = getShipment(id);
+      }
+      
+      if (!s) {
+        alert("Could not load data for this shipment. Please refresh.");
+        return;
+      }
+      
       document.getElementById('modalTitle').innerText = 'Edit Shipment ' + id;
       
       document.getElementById('formId').value = s.id;
