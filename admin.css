@@ -178,6 +178,7 @@ a { text-decoration:none; color:inherit; }
   border:1px solid var(--border-light);
 }
 .modal-overlay.active .modal { transform:translateY(0); }
+.modal form { display:flex; flex-direction:column; flex:1; min-height:0; }
 
 .modal-header {
   padding:22px 28px; border-bottom:1px solid var(--border);
