@@ -69,9 +69,10 @@
     <main class="main-content">
       
       <header class="topbar">
+        <button class="mobile-menu-btn" onclick="document.querySelector('.sidebar').classList.toggle('open')">☰</button>
         <div class="topbar-title" id="pageTitle">Dashboard Overview</div>
         <div class="topbar-user">
-          <span>Admin User</span>
+          <span>Admin</span>
           <div class="avatar">A</div>
         </div>
       </header>
@@ -96,8 +97,8 @@
           </div>
 
           <div class="actions-bar">
-            <h3 style="color:var(--navy-deep); font-family:'Outfit',sans-serif;">Recent Shipments</h3>
-            <button class="btn btn-primary" onclick="openModal()">+ New Shipment</button>
+            <h3 style="color:var(--white); font-family:'Outfit',sans-serif;">Recent Shipments</h3>
+            <button class="btn-create" onclick="openModal()">📦 Create New Shipment</button>
           </div>
 
           <div class="card">
@@ -120,8 +121,8 @@
         <!-- Shipments Tab -->
         <div id="tab-shipments" style="display:none;">
           <div class="actions-bar">
-            <h3 style="color:var(--navy-deep); font-family:'Outfit',sans-serif;">All Shipments</h3>
-            <button class="btn btn-primary" onclick="openModal()">+ Add New Shipment</button>
+            <h3 style="color:var(--white); font-family:'Outfit',sans-serif;">All Shipments</h3>
+            <button class="btn-create" onclick="openModal()">📦 Create New Shipment</button>
           </div>
 
           <div class="card">
@@ -224,7 +225,22 @@
             <!-- Row: Delivery Time + Piece Type -->
             <div class="form-row">
               <div class="form-group"><label class="form-label">Expected Delivery Time</label><input type="time" id="formDeliveryTime" class="form-input"></div>
-              <div class="form-group"><label class="form-label">Piece Type</label><input type="text" id="formPieceType" class="form-input" placeholder="e.g. Carton, Crate, Pallet"></div>
+              <div class="form-group">
+                <label class="form-label">Piece Type</label>
+                <select id="formPieceType" class="form-select">
+                  <option value="">Select type</option>
+                  <option value="Carton">📦 Carton</option>
+                  <option value="Crate">🪵 Crate</option>
+                  <option value="Pallet">🏗️ Pallet</option>
+                  <option value="Box">📥 Box</option>
+                  <option value="Envelope">✉️ Envelope</option>
+                  <option value="Drum">🛢️ Drum</option>
+                  <option value="Bag">👜 Bag</option>
+                  <option value="Bundle">📦 Bundle</option>
+                  <option value="Container">🚛 Container</option>
+                  <option value="Other">📋 Other</option>
+                </select>
+              </div>
             </div>
 
             <!-- Row: Sender Address + Receiver Address (hidden but stored) -->
@@ -389,6 +405,11 @@
       }
     }
 
+    function getStatusBadge(status) {
+      const map = {'DELIVERED':'status-delivered','IN TRANSIT':'status-transit','PENDING':'status-pending','PICKED UP':'status-pickedup','OUT FOR DELIVERY':'status-outfordelivery','ON HOLD':'status-onhold'};
+      return map[status] || 'status-pending';
+    }
+
     // Rendering Data (sync fallback)
     function renderDashboard() {
       const shipments = getAllShipments();
@@ -404,7 +425,7 @@
       tbody.innerHTML = '';
       const recent = shipments.slice(0, 5);
       recent.forEach(s => {
-        let badge = s.status === 'DELIVERED' ? 'status-delivered' : (s.status === 'IN TRANSIT' ? 'status-transit' : 'status-pending');
+        let badge = getStatusBadge(s.status);
         tbody.innerHTML += `
           <tr>
             <td class="id-cell">${s.id}</td>
@@ -413,6 +434,7 @@
             <td>
               <button class="action-btn" onclick="editShipment('${s.id}')" title="Edit">✏️</button>
               <a class="action-btn" href="track.html?id=${s.id}" target="_blank" title="View Track">👁️</a>
+              <button class="action-btn" style="color:var(--danger);" onclick="deleteShipmentPrompt('${s.id}')" title="Delete">🗑️</button>
             </td>
           </tr>
         `;
@@ -430,7 +452,7 @@
       const tbody = document.getElementById('allTableBody');
       tbody.innerHTML = '';
       shipments.forEach(s => {
-        let badge = s.status === 'DELIVERED' ? 'status-delivered' : (s.status === 'IN TRANSIT' ? 'status-transit' : 'status-pending');
+        let badge = getStatusBadge(s.status);
         tbody.innerHTML += `
           <tr>
             <td class="id-cell">${s.id}</td>
