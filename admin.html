@@ -410,10 +410,15 @@
       return map[status] || 'status-pending';
     }
 
-    // Rendering Data (sync fallback)
-    function renderDashboard() {
-      const shipments = getAllShipments();
-      renderDashboardWithData(shipments);
+    // Rendering Data (Async)
+    async function renderDashboard() {
+      try {
+        let shipments = await (typeof getAllShipmentsAsync === 'function' ? getAllShipmentsAsync() : getAllShipments());
+        renderDashboardWithData(shipments);
+      } catch (err) {
+        console.warn("Falling back to local db for dashboard");
+        renderDashboardWithData(getAllShipments());
+      }
     }
 
     function renderDashboardWithData(shipments) {
@@ -543,10 +548,19 @@
       document.getElementById('shipmentModal').classList.add('active');
     }
 
-    function deleteShipmentPrompt(id) {
+    async function deleteShipmentPrompt(id) {
       if(confirm('Are you sure you want to delete shipment ' + id + '?')) {
-        deleteShipment(id);
-        renderShipments();
+        try {
+          if (typeof deleteShipmentAsync === 'function') {
+            await deleteShipmentAsync(id);
+          } else {
+            deleteShipment(id);
+          }
+        } catch (err) {
+          console.error("Failed deleting from Supabase", err);
+          deleteShipment(id);
+        }
+        await renderShipments();
         renderDashboard();
       }
     }
@@ -578,15 +592,18 @@
         id = generateTrackingId();
       }
       
-      if(!isEditing && getShipment(id)) {
-        alert("Tracking ID match found! Generating a fresh unique code for you...");
-        id = generateTrackingId();
+      if(!isEditing) {
+        let existing = await (typeof getShipmentAsync === 'function' ? getShipmentAsync(id) : getShipment(id));
+        if(existing) {
+          alert("Tracking ID match found! Generating a fresh unique code for you...");
+          id = generateTrackingId();
+        }
       }
 
       // Get the OLD status before saving (for status change detection)
       let oldStatus = null;
       if (isEditing) {
-        const existingShipment = getShipment(id);
+        const existingShipment = await (typeof getShipmentAsync === 'function' ? getShipmentAsync(id) : getShipment(id));
         if (existingShipment) oldStatus = existingShipment.status;
       }
 
@@ -628,7 +645,16 @@
         events: events
       };
 
-      saveShipment(shipment);
+      try {
+        if (typeof saveShipmentAsync === 'function') {
+          await saveShipmentAsync(shipment);
+        } else {
+          saveShipment(shipment);
+        }
+      } catch (err) {
+        console.error("Failed saving to Supabase:", err);
+        saveShipment(shipment);
+      }
       closeModal();
       
       // === EMAIL NOTIFICATIONS ===
@@ -658,9 +684,9 @@
       }
       // === END EMAIL NOTIFICATIONS ===
       
-      renderDashboard();
+      await renderDashboard();
       if(document.getElementById('tab-shipments').style.display === 'block') {
-        renderShipments();
+        await renderShipments();
       }
     }
   </script>

@@ -390,7 +390,7 @@ document.addEventListener('DOMContentLoaded',()=>{
 document.getElementById('trackInput').addEventListener('keypress',e=>{if(e.key==='Enter')trackPackage()});
 
 // ===== MAIN TRACK FUNCTION =====
-function trackPackage(){
+async function trackPackage(){
   const inp=document.getElementById('trackInput');
   const val=inp.value.trim().toUpperCase();
   const res=document.getElementById('trackingResult');
@@ -400,11 +400,18 @@ function trackPackage(){
   res.classList.remove('visible');
   ld.style.display='block';
 
-  setTimeout(()=>{
-    ld.style.display='none';
-    const s=getShipment(val);
-    if(!s){alert("We could not find shipment: '"+val+"'. Please verify and try again.");return}
-    res.classList.add('visible');
+  await new Promise(r => setTimeout(r, 600)); // UI effect
+  
+  ld.style.display='none';
+  let s;
+  try {
+    s = await (typeof getShipmentAsync === 'function' ? getShipmentAsync(val) : getShipment(val));
+  } catch(err) {
+    s = getShipment(val);
+  }
+
+  if(!s){alert("We could not find shipment: '"+val+"'. Please verify and try again.");return}
+  res.classList.add('visible');
 
     // Populate
     document.getElementById('rId').textContent=s.id;

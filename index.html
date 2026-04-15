@@ -533,7 +533,7 @@ const observer = new IntersectionObserver((entries) => {
 document.querySelectorAll('.anim-fade-up').forEach(el => observer.observe(el));
 
 // ===== Hero Live Tracking =====
-function heroTrack() {
+async function heroTrack() {
   const input  = document.getElementById('heroTrackInput');
   const val    = input.value.trim().toUpperCase();
 
@@ -558,12 +558,17 @@ function heroTrack() {
   result.style.display = 'none';
   loader.style.display = 'block';
 
-  // Small delay to simulate query
-  setTimeout(() => {
-    loader.style.display = 'none';
+  await new Promise(r => setTimeout(r, 600)); // UI effect
 
-    // Query the DB (tracking-db.js must be loaded)
-    const shipment = (typeof getShipment === 'function') ? getShipment(val) : null;
+  loader.style.display = 'none';
+
+  // Query the DB
+  let shipment;
+  try {
+    shipment = await (typeof getShipmentAsync === 'function' ? getShipmentAsync(val) : getShipment(val));
+  } catch(err) {
+    shipment = getShipment(val);
+  }
 
     if (!shipment) {
       errBox.style.display  = 'flex';
@@ -629,7 +634,7 @@ function heroTrack() {
     // Re-init Lucide icons inside the card
     if (typeof lucide !== 'undefined') lucide.createIcons();
 
-  }, 700);
+  // Delay removed, async handled above
 }
 
 document.getElementById('heroTrackInput').addEventListener('keypress', e => {
