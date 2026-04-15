@@ -7,22 +7,271 @@
   <meta name="description" content="Track your Prime Cargo Flow shipment in real-time. Enter your tracking number for instant location, status, and ETA updates." />
   <link rel="stylesheet" href="styles.css" />
   <link rel="icon" href="favicon.png" />
+  
+  <!-- Leaflet.js for Maps (free, no API key) -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+  <!-- html2canvas + jsPDF for PDF download -->
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+
   <style>
-    /* Tracking page specific animations */
-    #loadingState {
-      display: none;
-      text-align: center;
-      padding: 60px 0;
-    }
+    /* Track page styles */
+    #loadingState { display:none; text-align:center; padding:60px 0; }
     .track-spinner {
-      width: 40px; height: 40px;
-      border: 3px solid rgba(245,166,35,0.2);
-      border-top-color: var(--gold);
-      border-radius: 50%;
-      animation: spin 1s linear infinite;
-      margin: 0 auto 16px;
+      width:40px; height:40px;
+      border:3px solid rgba(0,240,255,0.2);
+      border-top-color:var(--gold);
+      border-radius:50%;
+      animation:spin 1s linear infinite;
+      margin:0 auto 16px;
     }
-    @keyframes spin { to { transform: rotate(360deg); } }
+    @keyframes spin { to { transform:rotate(360deg); } }
+
+    /* Invoice card */
+    .invoice-container {
+      max-width:1100px;
+      margin:0 auto;
+      padding:40px 20px;
+    }
+    .invoice-card {
+      background:#fff;
+      border-radius:16px;
+      overflow:hidden;
+      box-shadow:0 8px 40px rgba(0,0,0,0.12);
+    }
+    .invoice-header {
+      background:linear-gradient(135deg, #09090b, #18181b);
+      padding:32px 40px;
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      flex-wrap:wrap;
+      gap:20px;
+    }
+    .invoice-brand {
+      display:flex;
+      align-items:center;
+      gap:14px;
+    }
+    .invoice-brand img { height:50px; border-radius:10px; }
+    .invoice-brand-text { color:#fff; }
+    .invoice-brand-text .name { font-family:'Outfit',sans-serif; font-size:22px; font-weight:800; }
+    .invoice-brand-text .sub { font-size:11px; color:var(--gold); letter-spacing:3px; text-transform:uppercase; }
+    .invoice-id-block { text-align:right; }
+    .invoice-id-block .label { font-size:11px; color:rgba(255,255,255,0.5); text-transform:uppercase; letter-spacing:1px; }
+    .invoice-id-block .value { font-family:'Outfit',sans-serif; font-size:24px; font-weight:800; color:var(--gold); letter-spacing:1px; }
+    .invoice-status-row {
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      padding:16px 40px;
+      background:#f8fafc;
+      border-bottom:1px solid #e2e8f0;
+      flex-wrap:wrap;
+      gap:12px;
+    }
+    .status-pill {
+      display:inline-flex;
+      align-items:center;
+      gap:6px;
+      padding:8px 20px;
+      border-radius:30px;
+      font-size:13px;
+      font-weight:700;
+      letter-spacing:0.5px;
+    }
+    .status-pending { background:rgba(100,116,139,0.15); color:#475569; }
+    .status-pickedup { background:rgba(59,130,246,0.15); color:#2563eb; }
+    .status-intransit { background:rgba(245,158,11,0.15); color:#d97706; }
+    .status-outfordelivery { background:rgba(139,92,246,0.15); color:#7c3aed; }
+    .status-delivered { background:rgba(34,197,94,0.15); color:#16a34a; }
+    .status-onhold { background:rgba(239,68,68,0.15); color:#dc2626; }
+
+    .invoice-body { padding:32px 40px; }
+    .invoice-grid {
+      display:grid;
+      grid-template-columns:1fr 1fr;
+      gap:32px;
+      margin-bottom:32px;
+    }
+    .invoice-section h4 {
+      font-family:'Outfit',sans-serif;
+      font-size:13px;
+      font-weight:700;
+      color:#94a3b8;
+      text-transform:uppercase;
+      letter-spacing:2px;
+      margin-bottom:14px;
+      padding-bottom:8px;
+      border-bottom:2px solid #f1f5f9;
+    }
+    .invoice-field { margin-bottom:10px; }
+    .invoice-field .lbl { font-size:11px; color:#94a3b8; text-transform:uppercase; letter-spacing:0.5px; }
+    .invoice-field .val { font-size:15px; color:#1e293b; font-weight:600; margin-top:2px; }
+
+    .invoice-details-grid {
+      display:grid;
+      grid-template-columns:repeat(auto-fit, minmax(160px, 1fr));
+      gap:16px;
+      background:#f8fafc;
+      border-radius:12px;
+      padding:24px;
+      margin-bottom:32px;
+      border:1px solid #e2e8f0;
+    }
+    .detail-box .lbl { font-size:11px; color:#94a3b8; text-transform:uppercase; letter-spacing:0.5px; }
+    .detail-box .val { font-size:15px; color:#1e293b; font-weight:700; margin-top:4px; }
+    .detail-box .val.gold { color:var(--gold-dark); }
+
+    /* Map container */
+    .map-section {
+      margin:32px 0;
+      border-radius:12px;
+      overflow:hidden;
+      border:2px solid #e2e8f0;
+      position:relative;
+    }
+    .map-section-title {
+      position:absolute;
+      top:12px;
+      left:12px;
+      z-index:999;
+      background:rgba(9,9,11,0.9);
+      backdrop-filter:blur(10px);
+      color:#fff;
+      padding:8px 16px;
+      border-radius:8px;
+      font-size:12px;
+      font-weight:700;
+      letter-spacing:0.5px;
+    }
+    #shipmentMap { height:380px; width:100%; z-index:1; }
+
+    /* Progress bar */
+    .progress-section { margin:32px 0 24px; }
+    .progress-bar-track {
+      width:100%;
+      height:8px;
+      background:#e2e8f0;
+      border-radius:4px;
+      overflow:hidden;
+      margin-bottom:12px;
+    }
+    .progress-bar-fill {
+      height:100%;
+      background:linear-gradient(90deg, var(--gold), var(--gold-dark));
+      border-radius:4px;
+      transition:width 1.5s cubic-bezier(0.4,0,0.2,1);
+    }
+    .progress-labels {
+      display:flex;
+      justify-content:space-between;
+      font-size:11px;
+      color:#94a3b8;
+      font-weight:600;
+    }
+    .progress-labels .active-label { color:var(--gold-dark); font-weight:800; }
+
+    /* Timeline */
+    .timeline-section h4 {
+      font-family:'Outfit',sans-serif;
+      font-size:16px;
+      color:#1e293b;
+      margin-bottom:20px;
+      display:flex;
+      align-items:center;
+      gap:8px;
+    }
+    .timeline-item {
+      display:flex;
+      gap:16px;
+      padding:14px 0;
+      border-bottom:1px solid #f1f5f9;
+      position:relative;
+    }
+    .timeline-item:last-child { border-bottom:none; }
+    .tl-dot {
+      width:12px; height:12px;
+      border-radius:50%;
+      background:#cbd5e1;
+      flex-shrink:0;
+      margin-top:4px;
+    }
+    .tl-dot.current {
+      background:var(--gold);
+      box-shadow:0 0 0 4px rgba(0,240,255,0.2);
+    }
+    .tl-dot.done { background:#16a34a; }
+    .tl-time { font-size:12px; color:#94a3b8; font-weight:500; }
+    .tl-title { font-size:14px; color:#1e293b; font-weight:600; margin-top:2px; }
+    .tl-loc { font-size:12px; color:#64748b; margin-top:2px; }
+
+    /* Actions bar */
+    .invoice-actions {
+      display:flex;
+      gap:12px;
+      justify-content:flex-end;
+      padding:20px 40px;
+      border-top:1px solid #e2e8f0;
+      background:#f8fafc;
+      flex-wrap:wrap;
+    }
+    .btn-invoice {
+      display:inline-flex;
+      align-items:center;
+      gap:8px;
+      padding:12px 24px;
+      border-radius:10px;
+      font-size:14px;
+      font-weight:700;
+      cursor:pointer;
+      border:none;
+      transition:all 0.3s;
+      font-family:'Inter',sans-serif;
+    }
+    .btn-download {
+      background:linear-gradient(135deg, var(--gold), var(--gold-dark));
+      color:#09090b;
+    }
+    .btn-download:hover { transform:translateY(-2px); box-shadow:0 6px 20px rgba(0,240,255,0.3); }
+    .btn-print {
+      background:#1e293b;
+      color:#fff;
+    }
+    .btn-print:hover { background:#334155; }
+
+    /* Package marker animation */
+    .package-marker {
+      width:36px; height:36px;
+      background:var(--gold);
+      border-radius:50%;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      font-size:18px;
+      box-shadow:0 0 0 6px rgba(0,240,255,0.25), 0 4px 12px rgba(0,0,0,0.3);
+      animation:pulse-marker 2s ease-in-out infinite;
+    }
+    @keyframes pulse-marker {
+      0%,100% { box-shadow:0 0 0 6px rgba(0,240,255,0.25), 0 4px 12px rgba(0,0,0,0.3); }
+      50% { box-shadow:0 0 0 12px rgba(0,240,255,0.15), 0 4px 20px rgba(0,0,0,0.2); }
+    }
+
+    @media (max-width:768px) {
+      .invoice-grid { grid-template-columns:1fr; }
+      .invoice-header, .invoice-body, .invoice-actions { padding-left:20px; padding-right:20px; }
+      .invoice-id-block { text-align:left; }
+      .invoice-status-row { padding-left:20px; padding-right:20px; }
+    }
+
+    @media print {
+      .navbar, .track-hero, #loadingState, .invoice-actions, footer, .back-top, .chat-widget { display:none !important; }
+      .invoice-container { padding:0; }
+      .invoice-card { box-shadow:none; border:1px solid #ddd; }
+      #shipmentMap { height:250px !important; }
+    }
   </style>
   <link rel="stylesheet" href="chat-widget.css" />
 </head>
@@ -71,55 +320,113 @@
   <p style="color:var(--gray-text); font-weight:600;">Locating your shipment...</p>
 </div>
 
-<!-- Tracking Result Section -->
-<div class="tracking-result" id="trackingResult">
-  <div class="result-card">
-    <div class="result-header">
-      <div>
-        <h3 id="resId">Shipment ID: ---</h3>
-        <p style="color:rgba(255,255,255,0.7); font-size:13px; margin-top:4px;" id="resService">Service: Air Freight</p>
-      </div>
-      <div class="status-badge" id="resStatus">● IN TRANSIT</div>
-    </div>
-    
-    <div class="result-body">
-      <!-- Shipment Meta -->
-      <div class="result-meta">
-        <div class="meta-item">
-          <div class="meta-label">Origin</div>
-          <div class="meta-value" id="resOrigin">New York, USA</div>
+<!-- Invoice / Tracking Result -->
+<div id="trackingResult" class="tracking-result">
+  <div class="invoice-container" id="invoiceContent">
+    <div class="invoice-card">
+
+      <!-- Invoice Header -->
+      <div class="invoice-header">
+        <div class="invoice-brand">
+          <img src="logo.png" alt="Prime Cargo Flow" />
+          <div class="invoice-brand-text">
+            <div class="name">PRIME CARGO FLOW</div>
+            <div class="sub">GLOBAL LOGISTICS</div>
+          </div>
         </div>
-        <div class="meta-item">
-          <div class="meta-label">Destination</div>
-          <div class="meta-value" id="resDest">London, UK</div>
-        </div>
-        <div class="meta-item">
-          <div class="meta-label">Expected Delivery</div>
-          <div class="meta-value" id="resEta" style="color:var(--gold)">March 22, 2025</div>
-        </div>
-        <div class="meta-item">
-          <div class="meta-label">Weight / Pieces</div>
-          <div class="meta-value" id="resDetails">25 kg / 1 Box</div>
+        <div class="invoice-id-block">
+          <div class="label">Tracking ID</div>
+          <div class="value" id="resId">---</div>
         </div>
       </div>
 
-      <hr style="border:0; border-top:1px solid var(--gray-light); margin-bottom:32px;"/>
-
-      <h4 style="font-family:'Outfit',sans-serif; font-size:18px; color:var(--navy-deep); margin-bottom:24px;">Tracking History</h4>
-      
-      <!-- Timeline -->
-      <div class="timeline" id="resTimeline">
-        <!-- Generated via JS -->
+      <!-- Status -->
+      <div class="invoice-status-row">
+        <div style="font-size:13px; color:#64748b;">
+          Shipment Type: <strong id="resService" style="color:#1e293b;">--</strong>
+        </div>
+        <div class="status-pill" id="resStatus">● PENDING</div>
       </div>
-      
+
+      <!-- Body -->
+      <div class="invoice-body">
+
+        <!-- Sender / Receiver -->
+        <div class="invoice-grid">
+          <div class="invoice-section">
+            <h4>📤 Sender Information</h4>
+            <div class="invoice-field"><div class="lbl">Name</div><div class="val" id="resShipperName">--</div></div>
+            <div class="invoice-field"><div class="lbl">Phone</div><div class="val" id="resShipperPhone">--</div></div>
+            <div class="invoice-field"><div class="lbl">Email</div><div class="val" id="resShipperEmail">--</div></div>
+            <div class="invoice-field"><div class="lbl">Address</div><div class="val" id="resShipperAddress">--</div></div>
+          </div>
+          <div class="invoice-section">
+            <h4>📥 Receiver Information</h4>
+            <div class="invoice-field"><div class="lbl">Name</div><div class="val" id="resReceiverName">--</div></div>
+            <div class="invoice-field"><div class="lbl">Phone</div><div class="val" id="resReceiverPhone">--</div></div>
+            <div class="invoice-field"><div class="lbl">Email</div><div class="val" id="resReceiverEmail">--</div></div>
+            <div class="invoice-field"><div class="lbl">Address</div><div class="val" id="resReceiverAddress">--</div></div>
+          </div>
+        </div>
+
+        <!-- Shipment Details -->
+        <div class="invoice-details-grid">
+          <div class="detail-box"><div class="lbl">Origin</div><div class="val" id="resOrigin">--</div></div>
+          <div class="detail-box"><div class="lbl">Destination</div><div class="val" id="resDest">--</div></div>
+          <div class="detail-box"><div class="lbl">Weight</div><div class="val" id="resWeight">--</div></div>
+          <div class="detail-box"><div class="lbl">Piece Type</div><div class="val" id="resPieceType">--</div></div>
+          <div class="detail-box"><div class="lbl">Ship Date</div><div class="val" id="resShipDate">--</div></div>
+          <div class="detail-box"><div class="lbl">Expected Delivery</div><div class="val gold" id="resEta">--</div></div>
+        </div>
+
+        <!-- Package Description -->
+        <div id="resDescriptionWrap" style="display:none; margin-bottom:24px;">
+          <div style="font-size:11px; color:#94a3b8; text-transform:uppercase; letter-spacing:0.5px; margin-bottom:6px;">Package Description</div>
+          <div id="resDescription" style="font-size:14px; color:#475569; background:#f8fafc; padding:14px 18px; border-radius:8px; border:1px solid #e2e8f0; line-height:1.6;">--</div>
+        </div>
+
+        <!-- Progress Bar -->
+        <div class="progress-section">
+          <div class="progress-bar-track"><div class="progress-bar-fill" id="progressFill" style="width:0%"></div></div>
+          <div class="progress-labels">
+            <span id="lblPending">Pending</span>
+            <span id="lblPickedUp">Picked Up</span>
+            <span id="lblInTransit">In Transit</span>
+            <span id="lblOutDelivery">Out for Delivery</span>
+            <span id="lblDelivered">Delivered</span>
+          </div>
+        </div>
+
+        <!-- Map -->
+        <div class="map-section">
+          <div class="map-section-title">📍 Live Shipment Route</div>
+          <div id="shipmentMap"></div>
+        </div>
+
+        <!-- Timeline -->
+        <div class="timeline-section">
+          <h4>📋 Tracking History</h4>
+          <div id="resTimeline">
+            <!-- Generated via JS -->
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Actions -->
+      <div class="invoice-actions">
+        <button class="btn-invoice btn-print" onclick="window.print()">🖨️ Print</button>
+        <button class="btn-invoice btn-download" onclick="downloadInvoicePDF()">📥 Download Receipt</button>
+      </div>
+
     </div>
   </div>
 </div>
 
 <!-- Empty padding if no tracking -->
-<div style="height:100px;"></div>
+<div style="height:60px;"></div>
 
-<!-- Process strip below -->
+<!-- Help strip -->
 <div style="background:var(--navy-deep); padding:60px 40px; text-align:center;">
   <p style="color:rgba(255,255,255,0.6); font-size:15px; max-width:600px; margin:0 auto;">
     Need help with your tracking number? It can generally be found on your shipping receipt or confirmation email. For further assistance, contact our <a href="contact.html" style="color:var(--gold); font-weight:600;">support team</a>.
@@ -168,6 +475,7 @@
   <script src="supabase-config.js"></script>
   <script src="tracking-db.js"></script>
   <script>
+// ===== Loader =====
 window.addEventListener('DOMContentLoaded', () => setTimeout(() => document.getElementById('page-loader').classList.add('hidden'), 1500));
 setTimeout(() => { const l = document.getElementById('page-loader'); if (l && !l.classList.contains('hidden')) l.classList.add('hidden'); }, 4000);
 window.addEventListener('scroll', () => { document.getElementById('navbar').classList.toggle('scrolled', window.scrollY > 60); });
@@ -175,7 +483,149 @@ document.getElementById('hamburger').addEventListener('click', function(){
   this.classList.toggle('open'); document.getElementById('navLinks').classList.toggle('open');
 });
 
-// Check if URL has tracking ID
+// ===== Map instance =====
+let map = null;
+let packageMarker = null;
+let routeLine = null;
+
+// ===== Geocode city name to lat/lng using Nominatim (free) =====
+async function geocode(place) {
+  try {
+    const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(place)}&limit=1`);
+    const data = await res.json();
+    if (data && data.length > 0) {
+      return [parseFloat(data[0].lat), parseFloat(data[0].lon)];
+    }
+  } catch(e) { console.warn('Geocode error:', e); }
+  return null;
+}
+
+// ===== Get progress % based on status =====
+function getStatusProgress(status) {
+  const map = {
+    'PENDING': 0,
+    'PICKED UP': 20,
+    'IN TRANSIT': 50,
+    'OUT FOR DELIVERY': 80,
+    'DELIVERED': 100,
+    'ON HOLD': 30
+  };
+  return map[status] || 0;
+}
+
+// ===== Get status CSS class =====
+function getStatusClass(status) {
+  const map = {
+    'PENDING': 'status-pending',
+    'PICKED UP': 'status-pickedup',
+    'IN TRANSIT': 'status-intransit',
+    'OUT FOR DELIVERY': 'status-outfordelivery',
+    'DELIVERED': 'status-delivered',
+    'ON HOLD': 'status-onhold'
+  };
+  return map[status] || 'status-pending';
+}
+
+// ===== Interpolate point along route =====
+function interpolatePoint(origin, dest, fraction) {
+  return [
+    origin[0] + (dest[0] - origin[0]) * fraction,
+    origin[1] + (dest[1] - origin[1]) * fraction
+  ];
+}
+
+// ===== Init or update map =====
+async function initMap(origin, destination, status) {
+  const originCoords = await geocode(origin);
+  const destCoords = await geocode(destination);
+
+  if (!originCoords || !destCoords) {
+    document.getElementById('shipmentMap').innerHTML = '<div style="display:flex;align-items:center;justify-content:center;height:100%;background:#f1f5f9;color:#64748b;font-size:14px;">📍 Map data unavailable for these locations</div>';
+    return;
+  }
+
+  // Destroy previous map
+  if (map) { map.remove(); map = null; }
+
+  map = L.map('shipmentMap', { scrollWheelZoom: false }).fitBounds([originCoords, destCoords], { padding: [60, 60] });
+
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution: '© OpenStreetMap',
+    maxZoom: 18
+  }).addTo(map);
+
+  // Origin marker (green)
+  L.marker(originCoords, {
+    icon: L.divIcon({
+      className: '',
+      html: '<div style="width:16px;height:16px;background:#16a34a;border-radius:50%;border:3px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,0.3);"></div>',
+      iconSize: [16, 16],
+      iconAnchor: [8, 8]
+    })
+  }).addTo(map).bindPopup(`<strong>📤 Origin</strong><br>${origin}`);
+
+  // Destination marker (red)
+  L.marker(destCoords, {
+    icon: L.divIcon({
+      className: '',
+      html: '<div style="width:16px;height:16px;background:#dc2626;border-radius:50%;border:3px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,0.3);"></div>',
+      iconSize: [16, 16],
+      iconAnchor: [8, 8]
+    })
+  }).addTo(map).bindPopup(`<strong>📥 Destination</strong><br>${destination}`);
+
+  // Draw route line (curved)
+  const midLat = (originCoords[0] + destCoords[0]) / 2;
+  const midLng = (originCoords[1] + destCoords[1]) / 2;
+  const offset = Math.abs(originCoords[1] - destCoords[1]) * 0.15;
+  const curvePoint = [midLat + offset, midLng];
+
+  // Generate smooth curve points
+  const curvePoints = [];
+  for (let t = 0; t <= 1; t += 0.02) {
+    const lat = (1-t)*(1-t)*originCoords[0] + 2*(1-t)*t*curvePoint[0] + t*t*destCoords[0];
+    const lng = (1-t)*(1-t)*originCoords[1] + 2*(1-t)*t*curvePoint[1] + t*t*destCoords[1];
+    curvePoints.push([lat, lng]);
+  }
+
+  // Route line (dashed trail)
+  L.polyline(curvePoints, {
+    color: '#94a3b8',
+    weight: 2,
+    dashArray: '8, 6',
+    opacity: 0.6
+  }).addTo(map);
+
+  // Active route (colored portion up to package position)
+  const progress = getStatusProgress(status) / 100;
+  const activeIndex = Math.floor(progress * (curvePoints.length - 1));
+  const activePoints = curvePoints.slice(0, activeIndex + 1);
+
+  if (activePoints.length > 1) {
+    L.polyline(activePoints, {
+      color: '#00f0ff',
+      weight: 4,
+      opacity: 0.9
+    }).addTo(map);
+  }
+
+  // Package marker (animated)
+  const packagePos = curvePoints[activeIndex] || originCoords;
+  const packageIcon = L.divIcon({
+    className: '',
+    html: '<div class="package-marker">📦</div>',
+    iconSize: [36, 36],
+    iconAnchor: [18, 18]
+  });
+
+  packageMarker = L.marker(packagePos, { icon: packageIcon, zIndexOffset: 1000 }).addTo(map);
+  packageMarker.bindPopup(`<strong>📦 Your Package</strong><br>Status: ${status}`).openPopup();
+
+  // Animate the marker sliding to position
+  setTimeout(() => { map.invalidateSize(); }, 200);
+}
+
+// ===== Check URL params for tracking ID =====
 window.addEventListener('DOMContentLoaded', () => {
   const urlParams = new URLSearchParams(window.location.search);
   const trackId = urlParams.get('id');
@@ -189,99 +639,105 @@ document.getElementById('trackInput').addEventListener('keypress', e => {
   if(e.key === 'Enter') trackPackage();
 });
 
+// ===== Main tracking function =====
 function trackPackage() {
   const input = document.getElementById('trackInput');
   const val = input.value.trim().toUpperCase();
   const resSection = document.getElementById('trackingResult');
   const loader = document.getElementById('loadingState');
-  
-  if(!val) {
-    input.focus();
-    input.style.borderColor = 'var(--gold)';
-    return;
-  }
-  
+
+  if(!val) { input.focus(); input.style.borderColor = 'var(--gold)'; return; }
+
   input.style.borderColor = '';
   resSection.classList.remove('visible');
   loader.style.display = 'block';
-  
-  // Simulate API delay
+
   setTimeout(() => {
     loader.style.display = 'none';
-    
-    // Get from tracking-db
+
     const shipment = getShipment(val);
-    
+
     if(!shipment) {
       alert("Tracking Information Warning: We could not find any active shipment assigned to Tracking ID: '" + val + "'. Please verify the number and try again.");
       return;
     }
 
-    // Populate UI
     resSection.classList.add('visible');
-    
-    document.getElementById('resId').innerText = `Tracking ID: ${shipment.id}`;
-    
-    // Shipper
+
+    // === Populate Invoice ===
+    document.getElementById('resId').innerText = shipment.id;
+    document.getElementById('resService').innerText = shipment.service || '--';
+
+    // Status
+    const sBadge = document.getElementById('resStatus');
+    sBadge.innerText = '● ' + shipment.status;
+    sBadge.className = 'status-pill ' + getStatusClass(shipment.status);
+
+    // Sender
     document.getElementById('resShipperName').innerText = shipment.shipperName || 'Not Provided';
     document.getElementById('resShipperPhone').innerText = shipment.shipperPhone || '--';
+    document.getElementById('resShipperEmail').innerText = shipment.shipperEmail || '--';
     document.getElementById('resShipperAddress').innerText = shipment.shipperAddress || '--';
-    
+
     // Receiver
     document.getElementById('resReceiverName').innerText = shipment.receiverName || 'Not Provided';
     document.getElementById('resReceiverPhone').innerText = shipment.receiverPhone || '--';
+    document.getElementById('resReceiverEmail').innerText = shipment.receiverEmail || '--';
     document.getElementById('resReceiverAddress').innerText = shipment.receiverAddress || '--';
 
     // Details
-    document.getElementById('resService').innerText = `Service: ${shipment.service}`;
-    document.getElementById('resOrigin').innerText = shipment.origin;
-    document.getElementById('resDest').innerText = shipment.destination;
-    document.getElementById('resEta').innerText = shipment.eta;
-    document.getElementById('resDetails').innerText = shipment.weight;
+    document.getElementById('resOrigin').innerText = shipment.origin || '--';
+    document.getElementById('resDest').innerText = shipment.destination || '--';
+    document.getElementById('resWeight').innerText = shipment.weight || '--';
+    document.getElementById('resPieceType').innerText = shipment.pieceType || '--';
+    document.getElementById('resShipDate').innerText = shipment.shipDate || '--';
+    document.getElementById('resEta').innerText = shipment.eta || '--';
 
-    // Status logic
-    const sBadge = document.getElementById('resStatus');
-    sBadge.innerText = "● " + shipment.status;
-    if(shipment.status === 'DELIVERED') {
-      sBadge.style.background = "rgba(34,197,94,0.2)";
-      sBadge.style.color = "var(--success)";
-      sBadge.style.borderColor = "rgba(34,197,94,0.3)";
-      document.getElementById('resEta').style.color = "var(--success)";
-    } else if (shipment.status === 'IN TRANSIT') {
-      sBadge.style.background = "rgba(245,166,35,0.15)";
-      sBadge.style.color = "var(--gold-dark)";
-      sBadge.style.borderColor = "rgba(245,166,35,0.3)";
-      document.getElementById('resEta').style.color = "var(--gold-dark)";
+    // Description
+    if (shipment.description) {
+      document.getElementById('resDescriptionWrap').style.display = 'block';
+      document.getElementById('resDescription').innerText = shipment.description;
     } else {
-      sBadge.style.background = "rgba(100,116,139,0.15)";
-      sBadge.style.color = "#334155";
-      sBadge.style.borderColor = "rgba(100,116,139,0.3)";
-      document.getElementById('resEta').style.color = "#334155";
+      document.getElementById('resDescriptionWrap').style.display = 'none';
     }
 
-    // Timeline logic
+    // Progress bar
+    const progress = getStatusProgress(shipment.status);
+    document.getElementById('progressFill').style.width = progress + '%';
+    // Highlight active label
+    const labels = ['Pending', 'Picked Up', 'In Transit', 'Out for Delivery', 'Delivered'];
+    const labelIds = ['lblPending', 'lblPickedUp', 'lblInTransit', 'lblOutDelivery', 'lblDelivered'];
+    const statusOrder = ['PENDING', 'PICKED UP', 'IN TRANSIT', 'OUT FOR DELIVERY', 'DELIVERED'];
+    const activeIdx = statusOrder.indexOf(shipment.status);
+    labelIds.forEach((id, i) => {
+      document.getElementById(id).className = i <= activeIdx ? 'active-label' : '';
+    });
+
+    // Timeline
     const tLine = document.getElementById('resTimeline');
     tLine.innerHTML = '';
-    
     if(shipment.events && shipment.events.length > 0) {
       shipment.events.forEach((ev, index) => {
-        // Assume first event is current/active if not delivered
         let dotClass = 'done';
-        if (index === 0 && shipment.status !== 'DELIVERED') {
-          dotClass = 'current';
-        }
-
+        if (index === 0 && shipment.status !== 'DELIVERED') dotClass = 'current';
         tLine.innerHTML += `
           <div class="timeline-item">
-            <div class="timeline-dot ${dotClass}"></div>
-            <div class="timeline-time">${ev.time}</div>
-            <div class="timeline-title">${ev.title}</div>
-            <div class="timeline-loc">${ev.loc}</div>
+            <div class="tl-dot ${dotClass}"></div>
+            <div>
+              <div class="tl-time">${ev.time}</div>
+              <div class="tl-title">${ev.title}</div>
+              <div class="tl-loc">📍 ${ev.loc}</div>
+            </div>
           </div>
         `;
       });
     } else {
-      tLine.innerHTML = '<p style="color:var(--gray-text);font-size:14px;font-style:italic;">No tracking history available yet.</p>';
+      tLine.innerHTML = '<p style="color:#94a3b8;font-size:14px;font-style:italic;">No tracking history available yet.</p>';
+    }
+
+    // Init map
+    if (shipment.origin && shipment.destination) {
+      initMap(shipment.origin, shipment.destination, shipment.status);
     }
 
     // Scroll to result
@@ -290,16 +746,62 @@ function trackPackage() {
 
   }, 800);
 }
+
+// ===== Download Invoice as PDF =====
+async function downloadInvoicePDF() {
+  const invoiceEl = document.getElementById('invoiceContent');
+  const btn = event.target;
+  btn.textContent = '⏳ Generating...';
+  btn.disabled = true;
+
+  try {
+    const canvas = await html2canvas(invoiceEl, {
+      scale: 2,
+      useCORS: true,
+      allowTaint: true,
+      backgroundColor: '#ffffff',
+      logging: false
+    });
+    
+    const imgData = canvas.toDataURL('image/png');
+    const { jsPDF } = window.jspdf;
+    const pdf = new jsPDF('p', 'mm', 'a4');
+    
+    const pdfWidth = pdf.internal.pageSize.getWidth();
+    const pdfHeight = (canvas.height * pdfWidth) / canvas.width;
+
+    // If content is taller than one page, handle pagination
+    const pageHeight = pdf.internal.pageSize.getHeight();
+    let heightLeft = pdfHeight;
+    let position = 0;
+
+    pdf.addImage(imgData, 'PNG', 0, position, pdfWidth, pdfHeight);
+    heightLeft -= pageHeight;
+
+    while (heightLeft > 0) {
+      position -= pageHeight;
+      pdf.addPage();
+      pdf.addImage(imgData, 'PNG', 0, position, pdfWidth, pdfHeight);
+      heightLeft -= pageHeight;
+    }
+
+    const trackId = document.getElementById('resId').innerText || 'shipment';
+    pdf.save(`PrimeCargoFlow_${trackId}_Receipt.pdf`);
+  } catch (err) {
+    console.error('PDF generation error:', err);
+    alert('Could not generate PDF. Please try using the Print button instead.');
+  }
+
+  btn.textContent = '📥 Download Receipt';
+  btn.disabled = false;
+}
 </script>
 
 <!-- Lucide Icons -->
 <script src="https://unpkg.com/lucide@latest"></script>
 <script>
-  setTimeout(() => {
-    lucide.createIcons();
-  }, 100);
+  setTimeout(() => { lucide.createIcons(); }, 100);
 </script>
-
 
   <script src="chat-widget.js"></script>
 </body>

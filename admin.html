@@ -148,7 +148,7 @@
 
     <!-- Create/Edit Modal Wrap -->
     <div class="modal-overlay" id="shipmentModal">
-      <div class="modal">
+      <div class="modal" style="max-width:900px;">
         <div class="modal-header">
           <h3 id="modalTitle">Create New Shipment</h3>
           <button class="close-modal" onclick="closeModal()">×</button>
@@ -156,79 +156,96 @@
         <form id="shipmentForm" onsubmit="handleFormSubmit(event)">
           <div class="modal-body">
             
-            <input type="hidden" id="formId"> <!-- Hidden ID for auto generation -->
-
-            <!-- Shipper Details -->
-            <h4 style="margin-bottom:12px; color:var(--navy-deep); border-bottom:1px solid var(--border); padding-bottom:6px;">1. Shipper Details</h4>
-            <div class="form-row">
-              <div class="form-group"><label class="form-label">Shipper Name</label><input type="text" id="shipperName" class="form-input" required></div>
-              <div class="form-group"><label class="form-label">Shipper Phone</label><input type="text" id="shipperPhone" class="form-input" required></div>
-            </div>
-            <div class="form-row">
-              <div class="form-group"><label class="form-label">Shipper Email</label><input type="email" id="shipperEmail" class="form-input"></div>
-              <div class="form-group"><label class="form-label">Shipper Address</label><input type="text" id="shipperAddress" class="form-input" required></div>
-            </div>
-
-            <!-- Receiver Details -->
-            <h4 style="margin-top:16px; margin-bottom:12px; color:var(--navy-deep); border-bottom:1px solid var(--border); padding-bottom:6px;">2. Receiver Details</h4>
-            <div class="form-row">
-              <div class="form-group"><label class="form-label">Receiver Name</label><input type="text" id="receiverName" class="form-input" required></div>
-              <div class="form-group"><label class="form-label">Receiver Phone</label><input type="text" id="receiverPhone" class="form-input" required></div>
-            </div>
-            <div class="form-row">
-              <div class="form-group"><label class="form-label">Receiver Email</label><input type="email" id="receiverEmail" class="form-input"></div>
-              <div class="form-group"><label class="form-label">Receiver Address</label><input type="text" id="receiverAddress" class="form-input" required></div>
-            </div>
-
-            <!-- Shipment Details -->
-            <h4 style="margin-top:16px; margin-bottom:12px; color:var(--navy-deep); border-bottom:1px solid var(--border); padding-bottom:6px;">3. Shipment Details</h4>
+            <!-- Row: Tracking ID + Shipment Type -->
             <div class="form-row">
               <div class="form-group">
-                <label class="form-label">Service Type</label>
+                <label class="form-label">Tracking ID</label>
+                <input type="text" id="formId" class="form-input" placeholder="Auto-generated" readonly style="opacity:0.6; cursor:not-allowed;">
+              </div>
+              <div class="form-group">
+                <label class="form-label">Shipment Type *</label>
                 <select id="formService" class="form-select" required>
+                  <option value="" disabled selected>Select type</option>
                   <option value="Air Freight">Air Freight</option>
                   <option value="Sea Freight">Sea Freight</option>
                   <option value="Land Transport">Land Transport</option>
                   <option value="Pet Relocation">Pet Relocation</option>
+                  <option value="Custom Clearance">Custom Clearance</option>
                 </select>
               </div>
+            </div>
+
+            <!-- Row: Sender Name + Receiver Name -->
+            <div class="form-row">
+              <div class="form-group"><label class="form-label">Sender Name *</label><input type="text" id="shipperName" class="form-input" placeholder="Sender name" required></div>
+              <div class="form-group"><label class="form-label">Receiver Name *</label><input type="text" id="receiverName" class="form-input" placeholder="Receiver name" required></div>
+            </div>
+
+            <!-- Row: Sender Email + Receiver Email -->
+            <div class="form-row">
+              <div class="form-group"><label class="form-label">Sender Email</label><input type="email" id="shipperEmail" class="form-input" placeholder="sender@example.com"></div>
+              <div class="form-group"><label class="form-label">Receiver Email</label><input type="email" id="receiverEmail" class="form-input" placeholder="receiver@example.com"></div>
+            </div>
+
+            <!-- Row: Sender Number + Receiver Number -->
+            <div class="form-row">
+              <div class="form-group"><label class="form-label">Sender Number</label><input type="text" id="shipperPhone" class="form-input" placeholder="e.g. +1 234 567 8900"></div>
+              <div class="form-group"><label class="form-label">Receiver Number</label><input type="text" id="receiverPhone" class="form-input" placeholder="e.g. +1 987 654 3210"></div>
+            </div>
+
+            <!-- Row: Origin + Destination -->
+            <div class="form-row">
+              <div class="form-group"><label class="form-label">Origin *</label><input type="text" id="formOrigin" class="form-input" placeholder="City, Country" required></div>
+              <div class="form-group"><label class="form-label">Destination *</label><input type="text" id="formDest" class="form-input" placeholder="City, Country" required></div>
+            </div>
+
+            <!-- Row: Weight + Status -->
+            <div class="form-row">
+              <div class="form-group"><label class="form-label">Weight (kg) *</label><input type="text" id="formWeight" class="form-input" placeholder="0.0" required></div>
               <div class="form-group">
-                <label class="form-label">Current Status</label>
+                <label class="form-label">Status *</label>
                 <select id="formStatus" class="form-select" required>
-                  <option value="PENDING">PENDING</option>
-                  <option value="IN TRANSIT">IN TRANSIT</option>
-                  <option value="DELIVERED">DELIVERED</option>
+                  <option value="PENDING">Pending</option>
+                  <option value="PICKED UP">Picked Up</option>
+                  <option value="IN TRANSIT">In Transit</option>
+                  <option value="OUT FOR DELIVERY">Out for Delivery</option>
+                  <option value="DELIVERED">Delivered</option>
+                  <option value="ON HOLD">On Hold</option>
                 </select>
               </div>
             </div>
 
+            <!-- Row: Ship Date + Expected Delivery Date -->
             <div class="form-row">
-              <div class="form-group">
-                <label class="form-label">Origin Location</label>
-                <input type="text" id="formOrigin" class="form-input" placeholder="e.g. New York, USA" required>
-              </div>
-              <div class="form-group">
-                <label class="form-label">Destination Location</label>
-                <input type="text" id="formDest" class="form-input" placeholder="e.g. London, UK" required>
-              </div>
+              <div class="form-group"><label class="form-label">Ship Date *</label><input type="date" id="formShipDate" class="form-input" required></div>
+              <div class="form-group"><label class="form-label">Expected Delivery Date</label><input type="date" id="formEta" class="form-input"></div>
             </div>
 
+            <!-- Row: Delivery Time + Piece Type -->
             <div class="form-row">
+              <div class="form-group"><label class="form-label">Expected Delivery Time</label><input type="time" id="formDeliveryTime" class="form-input"></div>
+              <div class="form-group"><label class="form-label">Piece Type</label><input type="text" id="formPieceType" class="form-input" placeholder="e.g. Carton, Crate, Pallet"></div>
+            </div>
+
+            <!-- Row: Sender Address + Receiver Address (hidden but stored) -->
+            <div class="form-row">
+              <div class="form-group"><label class="form-label">Sender Address</label><input type="text" id="shipperAddress" class="form-input" placeholder="Full address"></div>
+              <div class="form-group"><label class="form-label">Receiver Address</label><input type="text" id="receiverAddress" class="form-input" placeholder="Full address"></div>
+            </div>
+
+            <!-- Row: Package Description -->
+            <div class="form-row" style="grid-template-columns:1fr;">
               <div class="form-group">
-                <label class="form-label">Weight & Details</label>
-                <input type="text" id="formWeight" class="form-input" placeholder="e.g. 25 kg / 1 Box" required>
-              </div>
-              <div class="form-group">
-                <label class="form-label">Estimated Delivery (ETA)</label>
-                <input type="text" id="formEta" class="form-input" placeholder="e.g. March 22, 2025" required>
+                <label class="form-label">Package Description</label>
+                <textarea id="formDescription" class="form-input" placeholder="Describe the package contents..." rows="3" style="resize:vertical; min-height:70px;"></textarea>
               </div>
             </div>
 
             <!-- Timeline Events Editor -->
             <div class="events-container">
               <div class="events-header">
-                <label class="form-label" style="margin:0;">Tracking History (Timeline)</label>
-                <button type="button" class="btn btn-outline" style="padding:4px 8px; font-size:12px;" onclick="addEventRow()">+ Add Event</button>
+                <label class="form-label" style="margin:0; font-weight:700; color:var(--gold);">Timeline Events</label>
+                <button type="button" class="btn btn-outline" style="padding:6px 14px; font-size:12px; border-color:var(--gold); color:var(--gold);" onclick="addEventRow()">+ Add Event</button>
               </div>
               <div id="eventsList">
                 <!-- Dynamically populated rows -->
@@ -238,7 +255,7 @@
           </div>
           <div class="modal-footer">
             <button type="button" class="btn btn-outline" onclick="closeModal()">Cancel</button>
-            <button type="submit" class="btn btn-primary" id="saveBtn">Generate Code & Save</button>
+            <button type="submit" class="btn btn-primary" id="saveBtn">💾 Save Shipment</button>
           </div>
         </form>
       </div>
@@ -447,8 +464,12 @@
       document.getElementById('modalTitle').innerText = 'Create New Shipment';
       document.getElementById('shipmentForm').reset();
       
-      // Leave ID empty, it will be generated on Save
-      document.getElementById('formId').value = '';
+      // Auto-generate tracking ID and display it
+      const newId = generateTrackingId();
+      document.getElementById('formId').value = newId;
+      
+      // Set today's date as default ship date
+      document.getElementById('formShipDate').value = new Date().toISOString().split('T')[0];
       
       document.getElementById('eventsList').innerHTML = ''; 
       addEventRow(); 
@@ -483,8 +504,14 @@
       document.getElementById('formOrigin').value = s.origin;
       document.getElementById('formDest').value = s.destination;
       document.getElementById('formWeight').value = s.weight;
-      document.getElementById('formEta').value = s.eta;
+      document.getElementById('formEta').value = s.eta || '';
       document.getElementById('formStatus').value = s.status;
+      
+      // New fields
+      document.getElementById('formShipDate').value = s.shipDate || '';
+      document.getElementById('formDeliveryTime').value = s.deliveryTime || '';
+      document.getElementById('formPieceType').value = s.pieceType || '';
+      document.getElementById('formDescription').value = s.description || '';
 
       const eList = document.getElementById('eventsList');
       eList.innerHTML = '';
@@ -575,6 +602,10 @@
         weight: document.getElementById('formWeight').value.trim(),
         eta: document.getElementById('formEta').value.trim(),
         status: document.getElementById('formStatus').value,
+        shipDate: document.getElementById('formShipDate').value.trim(),
+        deliveryTime: document.getElementById('formDeliveryTime').value.trim(),
+        pieceType: document.getElementById('formPieceType').value.trim(),
+        description: document.getElementById('formDescription').value.trim(),
         events: events
       };
 

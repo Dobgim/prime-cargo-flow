@@ -146,6 +146,10 @@ function mapToSupabaseRecord(s) {
     receiver_phone: s.receiverPhone || s.receiver_phone || '',
     receiver_email: s.receiverEmail || s.receiver_email || '',
     receiver_address: s.receiverAddress || s.receiver_address || '',
+    ship_date: s.shipDate || s.ship_date || '',
+    delivery_time: s.deliveryTime || s.delivery_time || '',
+    piece_type: s.pieceType || s.piece_type || '',
+    description: s.description || '',
     events: s.events || []
   };
 }
@@ -168,6 +172,10 @@ function mapFromSupabaseRecord(row) {
     receiverPhone: row.receiver_phone,
     receiverEmail: row.receiver_email,
     receiverAddress: row.receiver_address,
+    shipDate: row.ship_date || '',
+    deliveryTime: row.delivery_time || '',
+    pieceType: row.piece_type || '',
+    description: row.description || '',
     events: row.events || []
   };
 }
