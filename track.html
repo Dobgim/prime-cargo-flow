@@ -7,8 +7,8 @@
   <meta name="description" content="Track your Prime Cargo Flow shipment in real-time with live GPS map tracking." />
   <link rel="stylesheet" href="styles.css" />
   <link rel="icon" href="favicon.png" />
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script>window.googleMapsReady = new Promise(function(r){ window._gmCB = r; });</script>
+  <script src="https://maps.googleapis.com/maps/api/js?key=AIzaSyBpxYpVUtQlXjQgBCJNDvLkADlgTQ9IbLs&libraries=geometry&callback=_gmCB" async defer></script>
   <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
   <style>
@@ -262,21 +262,23 @@ window.addEventListener('scroll',()=>document.getElementById('navbar').classList
 document.getElementById('hamburger').addEventListener('click',function(){this.classList.toggle('open');document.getElementById('navLinks').classList.toggle('open')});
 
 // ===== Globals =====
-let map=null, pkgMarker=null, curvePoints=[], animFrame=null;
+let gmap=null, pkgMarker=null, curvePoints=[], animFrame=null;
 
-// ===== Geocode via Google Maps =====
+// ===== Geocode via Google Maps JS API =====
 async function geocode(place){
-  try{
-    const r=await fetch(`https://maps.googleapis.com/maps/api/geocode/json?address=${encodeURIComponent(place)}&key=AIzaSyBpxYpVUtQlXjQgBCJNDvLkADlgTQ9IbLs`);
-    const d=await r.json();
-    if(d && d.results && d.results.length > 0) {
-      const loc = d.results[0].geometry.location;
-      return [parseFloat(loc.lat), parseFloat(loc.lng)];
-    }
-  }catch(e){
-    console.error("Geocoding failed", e);
-  }
-  return null;
+  await window.googleMapsReady;
+  return new Promise(resolve => {
+    const geocoder = new google.maps.Geocoder();
+    geocoder.geocode({ address: place }, (results, status) => {
+      if(status === 'OK' && results && results.length > 0){
+        const loc = results[0].geometry.location;
+        resolve([loc.lat(), loc.lng()]);
+      } else {
+        console.warn('Geocode failed for:', place, status);
+        resolve(null);
+      }
+    });
+  });
 }
 
 // ===== Status helpers =====
@@ -339,57 +341,133 @@ function startLiveAnimation() {
     const lat = curvePoints[p1][0] + (curvePoints[p2][0] - curvePoints[p1][0]) * fract;
     const lng = curvePoints[p1][1] + (curvePoints[p2][1] - curvePoints[p1][1]) * fract;
     
-    pkgMarker.setLatLng([lat, lng]);
+    if(pkgMarker) pkgMarker.setPosition(new google.maps.LatLng(lat, lng));
   }, 30); // smooth 30fps steady movement
 }
 
-// ===== Build map =====
+// ===== Build map with real Google Maps API =====
 async function buildMap(origin,dest,status){
+  await window.googleMapsReady;
   const a=await geocode(origin);
   const b=await geocode(dest);
-  if(!a||!b){document.getElementById('shipMap').innerHTML='<div style="display:flex;align-items:center;justify-content:center;height:100%;background:#f1f5f9;color:#64748b;font-size:14px">📍 Map unavailable for these locations</div>';return}
 
-  if(map){map.remove();map=null}
-
-  map=L.map('shipMap',{scrollWheelZoom:false,zoomControl:true}).fitBounds([a,b],{padding:[70,70]});
-
-  // Google Maps tiles (satellite hybrid for premium look)
-  L.tileLayer('https://{s}.google.com/vt/lyrs=m&x={x}&y={y}&z={z}',{
-    subdomains:['mt0','mt1','mt2','mt3'],
-    attribution:'© Google Maps',
-    maxZoom:20
-  }).addTo(map);
-
-  // Origin marker
-  L.marker(a,{icon:L.divIcon({className:'',html:'<div style="width:18px;height:18px;background:#16a34a;border-radius:50%;border:3px solid #fff;box-shadow:0 2px 10px rgba(0,0,0,.35)"></div>',iconSize:[18,18],iconAnchor:[9,9]})}).addTo(map).bindPopup('<div style="font-weight:700;font-size:13px">📤 Origin</div><div style="font-size:12px;color:#555">'+origin+'</div>');
-
-  // Dest marker
-  L.marker(b,{icon:L.divIcon({className:'',html:'<div style="width:18px;height:18px;background:#dc2626;border-radius:50%;border:3px solid #fff;box-shadow:0 2px 10px rgba(0,0,0,.35)"></div>',iconSize:[18,18],iconAnchor:[9,9]})}).addTo(map).bindPopup('<div style="font-weight:700;font-size:13px">📥 Destination</div><div style="font-size:12px;color:#555">'+dest+'</div>');
-
-  // Build route curve
-  curvePoints=buildCurve(a,b);
-
-  // Dashed background line
-  L.polyline(curvePoints,{color:'#94a3b8',weight:2,dashArray:'6,8',opacity:.5}).addTo(map);
-
-  // Active colored portion
-  const pct=STATUS_PCT[status]||0;
-  const idx=Math.floor((pct/100)*(curvePoints.length-1));
-  if(idx>0){
-    L.polyline(curvePoints.slice(0,idx+1),{color:'#0891b2',weight:4,opacity:.85}).addTo(map);
+  const mapDiv = document.getElementById('shipMap');
+  if(!a||!b){
+    mapDiv.innerHTML='<div style="display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;background:#f1f5f9;color:#64748b;font-size:14px;gap:8px"><span style="font-size:28px">📍</span><span>Map unavailable for these locations</span></div>';
+    return;
   }
 
-  // Package marker at calculated position first, then animate
-  const Lidx = Math.floor(window.liveShipmentPos || 0);
-  pkgMarker=L.marker(curvePoints[Lidx],{
-    icon:L.divIcon({className:'',html:'<div class="pkg-icon">📦</div>',iconSize:[40,40],iconAnchor:[20,20]}),
-    zIndexOffset:1000
-  }).addTo(map);
-  pkgMarker.bindPopup('<div style="font-weight:700;font-size:13px">📦 Your Package</div><div style="font-size:12px;color:#555">Status: '+status+'</div>');
+  mapDiv.innerHTML = '';
 
-  // Animate package sliding to current position
+  const posA = {lat:a[0],lng:a[1]};
+  const posB = {lat:b[0],lng:b[1]};
+
+  gmap = new google.maps.Map(mapDiv, {
+    zoom: 4,
+    center: { lat:(a[0]+b[0])/2, lng:(a[1]+b[1])/2 },
+    mapTypeId: 'roadmap',
+    scrollwheel: false,
+    zoomControl: true,
+    streetViewControl: false,
+    fullscreenControl: false,
+    mapTypeControl: false
+  });
+
+  const bounds = new google.maps.LatLngBounds();
+  bounds.extend(posA);
+  bounds.extend(posB);
+  gmap.fitBounds(bounds, {top:60,right:60,bottom:60,left:60});
+
+  // Origin marker (green)
+  const originMarker = new google.maps.Marker({
+    position: posA,
+    map: gmap,
+    title: 'Origin: ' + origin,
+    icon: {
+      path: google.maps.SymbolPath.CIRCLE,
+      scale: 10,
+      fillColor: '#16a34a',
+      fillOpacity: 1,
+      strokeColor: '#ffffff',
+      strokeWeight: 3
+    },
+    zIndex: 10
+  });
+  originMarker.addListener('click', () => {
+    new google.maps.InfoWindow({
+      content: '<div style="font-weight:700;font-size:13px">📤 Origin</div><div style="font-size:12px;color:#555">' + origin + '</div>'
+    }).open(gmap, originMarker);
+  });
+
+  // Destination marker (red)
+  const destMarker = new google.maps.Marker({
+    position: posB,
+    map: gmap,
+    title: 'Destination: ' + dest,
+    icon: {
+      path: google.maps.SymbolPath.CIRCLE,
+      scale: 10,
+      fillColor: '#dc2626',
+      fillOpacity: 1,
+      strokeColor: '#ffffff',
+      strokeWeight: 3
+    },
+    zIndex: 10
+  });
+  destMarker.addListener('click', () => {
+    new google.maps.InfoWindow({
+      content: '<div style="font-weight:700;font-size:13px">📥 Destination</div><div style="font-size:12px;color:#555">' + dest + '</div>'
+    }).open(gmap, destMarker);
+  });
+
+  // Build route curve
+  curvePoints = buildCurve(a, b);
+  const path = curvePoints.map(p => ({lat:p[0], lng:p[1]}));
+
+  // Dashed background line
+  new google.maps.Polyline({
+    path: path,
+    map: gmap,
+    strokeColor: '#94a3b8',
+    strokeOpacity: 0,
+    icons: [{ icon: { path: 'M 0,-1 0,1', strokeOpacity: 0.5, scale: 2 }, offset: '0', repeat: '12px' }]
+  });
+
+  // Active colored portion
+  const pct = STATUS_PCT[status] || 0;
+  const idx = Math.floor((pct / 100) * (curvePoints.length - 1));
+  if(idx > 0){
+    new google.maps.Polyline({
+      path: path.slice(0, idx + 1),
+      map: gmap,
+      strokeColor: '#0891b2',
+      strokeOpacity: 0.85,
+      strokeWeight: 4
+    });
+  }
+
+  // Package marker
+  const Lidx = Math.min(Math.floor(window.liveShipmentPos || 0), curvePoints.length - 1);
+  pkgMarker = new google.maps.Marker({
+    position: {lat: curvePoints[Lidx][0], lng: curvePoints[Lidx][1]},
+    map: gmap,
+    title: 'Your Package',
+    icon: {
+      url: 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="44" height="44"><circle cx="22" cy="22" r="20" fill="#06b6d4" stroke="#ffffff" stroke-width="3"/><text x="22" y="30" font-size="20" text-anchor="middle">📦</text></svg>'),
+      scaledSize: new google.maps.Size(44, 44),
+      anchor: new google.maps.Point(22, 22)
+    },
+    zIndex: 1000
+  });
+  pkgMarker.addListener('click', () => {
+    new google.maps.InfoWindow({
+      content: '<div style="font-weight:700;font-size:13px">📦 Your Package</div><div style="font-size:12px;color:#555">Status: ' + status + '</div>'
+    }).open(gmap, pkgMarker);
+  });
+
+  // Animate package from current position
   setTimeout(startLiveAnimation, 600);
-  setTimeout(()=>map.invalidateSize(),300);
+  setTimeout(() => google.maps.event.trigger(gmap, 'resize'), 300);
 }
 
 // ===== URL param auto-track =====
