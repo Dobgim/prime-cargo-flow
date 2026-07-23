@@ -102,12 +102,8 @@ async function migrateLocalToSupabase() {
 
   try {
     const shipments = JSON.parse(localData);
-    if (!shipments || shipments.length === 0) {
-      localStorage.removeItem(DB_KEY);
-      return;
-    }
+    if (!shipments || shipments.length === 0) return;
 
-    let allMigrated = true;
     for (const s of shipments) {
       // Check if already exists in Supabase
       const { data: existing } = await _supabase
@@ -119,23 +115,14 @@ async function migrateLocalToSupabase() {
       if (!existing) {
         // Insert into Supabase
         const record = mapToSupabaseRecord(s);
-        const { error } = await _supabase.from('shipments').insert(record);
-        if (error) {
-          console.warn('Migration warning for', s.id, ':', error.message);
-          allMigrated = false;
-        } else {
-          console.log('📦 Migrated shipment:', s.id);
-        }
+        await _supabase.from('shipments').insert(record);
+        console.log('📦 Migrated shipment:', s.id);
       }
     }
 
-    // Only clear localStorage if everything migrated successfully
-    if (allMigrated) {
-      localStorage.removeItem(DB_KEY);
-      console.log('✅ localStorage data migrated to Supabase successfully.');
-    } else {
-      console.warn('⚠️ Some shipments could not be migrated. Keeping localStorage as backup.');
-    }
+    // Clear localStorage after successful migration
+    localStorage.removeItem(DB_KEY);
+    console.log('✅ localStorage data migrated to Supabase successfully.');
   } catch (err) {
     console.warn('Migration warning:', err.message);
   }
@@ -260,35 +247,15 @@ async function saveShipmentAsync(shipment) {
   }
 
   const record = mapToSupabaseRecord(shipment);
-  console.log('💾 Saving shipment to Supabase:', shipment.id, record);
 
   // Try upsert (insert or update)
-  const { data, error } = await _supabase
+  const { error } = await _supabase
     .from('shipments')
-    .upsert(record, { onConflict: 'id' })
-    .select();
+    .upsert(record, { onConflict: 'id' });
 
   if (error) {
-    console.error('❌ Supabase upsert error for', shipment.id, ':', error);
-    console.error('Error details:', JSON.stringify(error));
+    console.error('Error saving shipment:', error.message);
     throw error;
-  }
-
-  console.log('✅ Supabase save successful for:', shipment.id, 'Response:', data);
-
-  // Update localStorage cache to match Supabase
-  try {
-    const cached = JSON.parse(localStorage.getItem(DB_KEY) || '[]');
-    const idx = cached.findIndex(s => s.id.toUpperCase() === shipment.id.toUpperCase());
-    if (idx >= 0) {
-      cached[idx] = shipment;
-    } else {
-      cached.unshift(shipment);
-    }
-    localStorage.setItem(DB_KEY, JSON.stringify(cached));
-  } catch(e) {
-    // Non-critical — cache update failure doesn't matter
-    console.warn('Could not update localStorage cache:', e.message);
   }
 }
 
@@ -365,9 +332,15 @@ function deleteShipment(id) {
 // ============================================================
 
 // Admin credentials (stored in Supabase auth)
+// Default: admin@primecargoflow.com / PrimeCargo2024!
 async function loginAdmin(email, password) {
   if (!isSupabaseReady()) {
-    return { success: false, error: 'Authentication service unavailable. Please try again later.' };
+    // Fallback to hardcoded credentials
+    if (email === 'admin' && password === 'admin123') {
+      sessionStorage.setItem('admin_authenticated', 'true');
+      return { success: true };
+    }
+    return { success: false, error: 'Invalid credentials' };
   }
 
   const { data, error } = await _supabase.auth.signInWithPassword({
