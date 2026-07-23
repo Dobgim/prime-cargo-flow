@@ -3,19 +3,33 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Admin Portal - Prime Cargo Flow</title>
+  <title>Admin Portal - Prime Logistics Cargo</title>
   <link rel="stylesheet" href="admin.css">
-  <link rel="icon" href="favicon.png">
+  <link rel="icon" href="favicon.svg">
   <style>
     /* ===== Toast Notifications ===== */
     #toastContainer { position:fixed; bottom:24px; right:24px; z-index:99999; display:flex; flex-direction:column; gap:10px; }
-    .toast { display:flex; align-items:center; gap:12px; padding:14px 20px; border-radius:12px; min-width:280px; max-width:380px; font-size:13px; font-weight:600; color:#fff; box-shadow:0 8px 32px rgba(0,0,0,0.25); animation:slideIn .35s ease; }
+    .toast { display:flex; align-items:center; gap:12px; padding:14px 20px; border-radius:12px; min-width:280px; max-width:420px; font-size:13px; font-weight:600; color:#fff; box-shadow:0 8px 32px rgba(0,0,0,0.25); animation:slideIn .35s ease; }
     .toast.success { background:linear-gradient(135deg,#16a34a,#15803d); }
     .toast.error   { background:linear-gradient(135deg,#dc2626,#b91c1c); }
     .toast.info    { background:linear-gradient(135deg,#0891b2,#0e7490); }
     .toast.warning { background:linear-gradient(135deg,#d97706,#b45309); }
     @keyframes slideIn { from{opacity:0;transform:translateX(60px)} to{opacity:1;transform:translateX(0)} }
     @keyframes fadeOut { from{opacity:1} to{opacity:0;transform:translateX(60px)} }
+
+    /* ===== Tracking ID Success Modal ===== */
+    #trackingSuccessModal { display:none; position:fixed; inset:0; background:rgba(0,0,0,0.7); z-index:100000; align-items:center; justify-content:center; }
+    #trackingSuccessModal.active { display:flex; }
+    #trackingSuccessBox { background:linear-gradient(135deg,#0f172a,#1e293b); border:1px solid rgba(245,166,35,0.3); border-radius:20px; padding:40px; max-width:480px; width:90%; text-align:center; box-shadow:0 24px 80px rgba(0,0,0,0.6); animation:slideIn .4s ease; }
+    #trackingSuccessBox h3 { font-size:22px; font-weight:800; color:#f5a623; margin-bottom:8px; }
+    #trackingSuccessBox p  { color:rgba(255,255,255,0.65); font-size:14px; margin-bottom:24px; }
+    .tracking-id-display { background:rgba(255,255,255,0.05); border:2px dashed rgba(245,166,35,0.5); border-radius:12px; padding:16px 24px; margin-bottom:20px; }
+    .tracking-id-display span { font-size:26px; font-weight:800; letter-spacing:2px; color:#fff; font-family:monospace; }
+    #copyTrackingBtn { background:linear-gradient(135deg,#f5a623,#d4881a); color:#0a1628; border:none; border-radius:10px; padding:12px 28px; font-size:15px; font-weight:700; cursor:pointer; font-family:'Outfit',sans-serif; margin-right:10px; transition:all 0.2s; }
+    #copyTrackingBtn:hover { transform:translateY(-2px); box-shadow:0 6px 20px rgba(245,166,35,0.4); }
+    #dismissSuccessBtn { background:rgba(255,255,255,0.08); color:rgba(255,255,255,0.7); border:1px solid rgba(255,255,255,0.15); border-radius:10px; padding:12px 28px; font-size:15px; font-weight:600; cursor:pointer; font-family:'Outfit',sans-serif; transition:all 0.2s; }
+    #dismissSuccessBtn:hover { background:rgba(255,255,255,0.15); }
+    .success-email-status { margin-top:16px; font-size:12px; color:rgba(255,255,255,0.5); min-height:20px; }
   </style>
 </head>
 <body>
@@ -27,7 +41,7 @@
   <div id="loginContainer" class="hidden">
     <div class="login-box">
       <div class="login-header">
-        <img src="logo.png" alt="Prime Cargo Flow Logo">
+        <img src="logo.svg" alt="Prime Logistics Cargo Logo" style="border-radius: 8px;">
         <h2>Admin Portal</h2>
         <p>Enter your credentials to manage shipments</p>
       </div>
@@ -57,36 +71,45 @@
 
   <!-- ==================== DASHBOARD CONTAINER ==================== -->
   <div id="dashboardContainer" class="hidden">
+    <!-- Mobile backdrop (closes sidebar when tapped) -->
+    <div class="sidebar-backdrop" id="sidebarBackdrop" onclick="closeSidebar()"></div>
+
     <!-- Sidebar -->
-    <aside class="sidebar">
+    <aside class="sidebar" id="sidebar">
       <div class="sidebar-header">
-        <img src="logo.png" alt="Logo">
-        <div class="sidebar-brand">PRIME CARGO<span>FLOW</span></div>
+        <img src="logo.svg" alt="Logo">
+        <div class="sidebar-brand" style="font-size: 1rem; line-height: 1.2;">PRIME LOGISTICS<br><span>CARGO</span></div>
+        <button class="sidebar-close" onclick="closeSidebar()" aria-label="Close menu"><i data-lucide="x"></i></button>
       </div>
       <nav class="sidebar-nav">
-        <div class="nav-item active" onclick="switchTab('dashboard')">
-          <span class="nav-icon"><i data-lucide="bar-chart-2"></i></span> Dashboard
+        <div class="nav-section-label">Menu</div>
+        <div class="nav-item active" onclick="switchTab('dashboard', this); closeSidebar();">
+          <span class="nav-icon"><i data-lucide="layout-dashboard"></i></span> Dashboard
         </div>
-        <div class="nav-item" onclick="switchTab('shipments')">
+        <div class="nav-item" onclick="switchTab('shipments', this); closeSidebar();">
           <span class="nav-icon"><i data-lucide="package"></i></span> Shipments
         </div>
+        <div class="nav-item" onclick="openModal(); closeSidebar();">
+          <span class="nav-icon"><i data-lucide="plus-circle"></i></span> New Shipment
+        </div>
+        <div class="nav-section-label" style="margin-top:18px;">General</div>
         <div class="nav-item" onclick="window.location.href='index.html'">
           <span class="nav-icon"><i data-lucide="globe"></i></span> View Website
         </div>
-        <div class="nav-item" style="margin-top:auto;" onclick="logoutAdmin()">
-          <span class="nav-icon">🚪</span> Logout
+        <div class="nav-item nav-logout" style="margin-top:auto;" onclick="logoutAdmin()">
+          <span class="nav-icon"><i data-lucide="log-out"></i></span> Logout
         </div>
       </nav>
     </aside>
 
     <!-- Main Content -->
     <main class="main-content">
-      
+
       <header class="topbar">
-        <button class="mobile-menu-btn" onclick="document.querySelector('.sidebar').classList.toggle('open')">☰</button>
+        <button class="mobile-menu-btn" id="hamburgerBtn" onclick="openSidebar()" aria-label="Open menu"><i data-lucide="menu"></i></button>
         <div class="topbar-title" id="pageTitle">Dashboard Overview</div>
         <div class="topbar-user">
-          <span>Admin</span>
+          <span class="topbar-user-name">Admin</span>
           <div class="avatar">A</div>
         </div>
       </header>
@@ -116,6 +139,7 @@
           </div>
 
           <div class="card">
+            <div class="table-scroll">
             <table class="table">
               <thead>
                 <tr>
@@ -129,6 +153,7 @@
                 <!-- Rendered via JS -->
               </tbody>
             </table>
+            </div>
           </div>
         </div>
 
@@ -140,6 +165,7 @@
           </div>
 
           <div class="card">
+            <div class="table-scroll">
             <table class="table">
               <thead>
                 <tr>
@@ -155,11 +181,29 @@
                 <!-- Rendered via JS -->
               </tbody>
             </table>
+            </div>
           </div>
         </div>
 
       </div>
     </main>
+
+    <!-- ===== Tracking ID Success Modal ===== -->
+    <div id="trackingSuccessModal">
+      <div id="trackingSuccessBox">
+        <div style="font-size:48px; margin-bottom:12px;">🎉</div>
+        <h3>Shipment Created!</h3>
+        <p>Your shipment has been saved successfully. Share the tracking ID below with the sender and receiver.</p>
+        <div class="tracking-id-display">
+          <span id="successTrackingId">---</span>
+        </div>
+        <div>
+          <button id="copyTrackingBtn" onclick="copyCreatedTrackingId()">📋 Copy Tracking ID</button>
+          <button id="dismissSuccessBtn" onclick="dismissSuccessModal()">Done</button>
+        </div>
+        <div class="success-email-status" id="successEmailStatus">Sending email notifications...</div>
+      </div>
+    </div>
 
     <!-- Create/Edit Modal Wrap -->
     <div class="modal-overlay" id="shipmentModal">
@@ -315,6 +359,19 @@
       }, duration);
     }
 
+    // ===== Mobile Sidebar (hamburger) =====
+    function openSidebar() {
+      document.getElementById('sidebar').classList.add('open');
+      document.getElementById('sidebarBackdrop').classList.add('show');
+      document.body.classList.add('sidebar-locked');
+    }
+    function closeSidebar() {
+      document.getElementById('sidebar').classList.remove('open');
+      document.getElementById('sidebarBackdrop').classList.remove('show');
+      document.body.classList.remove('sidebar-locked');
+    }
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSidebar(); });
+
     // --- 1. Authentication Logic ---
     const loginWrapper = document.getElementById('loginContainer');
     const dashboardWrapper = document.getElementById('dashboardContainer');
@@ -349,13 +406,8 @@
       
       let authenticated = false;
 
-      // Method 1: Hardcoded admin credentials
-      if (user === 'admin' && pass === 'admin123') {
-        authenticated = true;
-      }
-      
-      // Method 2: Try Supabase auth (email login)
-      if (!authenticated && typeof loginAdmin === 'function') {
+      // Supabase auth (email login)
+      if (typeof loginAdmin === 'function') {
         // If user entered email format, try Supabase auth
         const emailToTry = user.includes('@') ? user : user + '@primecargoflow.com';
         try {
@@ -403,9 +455,9 @@
     let isEditing = false;
 
     // View Navigation
-    function switchTab(tabId) {
-      document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
-      event.currentTarget.classList.add('active');
+    function switchTab(tabId, clickedEl) {
+      document.querySelectorAll('.sidebar-nav .nav-item').forEach(el => el.classList.remove('active'));
+      if (clickedEl) clickedEl.classList.add('active');
       
       document.getElementById('tab-dashboard').style.display = 'none';
       document.getElementById('tab-shipments').style.display = 'none';
@@ -418,6 +470,8 @@
         document.getElementById('pageTitle').innerText = 'All Shipments Management';
         renderShipments();
       }
+      // Close sidebar on mobile after nav
+      document.querySelector('.sidebar').classList.remove('open');
     }
 
     // Load data from Supabase (async)
@@ -505,10 +559,10 @@
 
     // Modal & Form Logic
     function generateTrackingId() {
-      // Format: PC-2026-XXXXX
+      // Format: PC-2018-XXXXX
       const randomStr1 = Math.random().toString(36).substring(2, 6).toUpperCase();
       const randomStr2 = Math.random().toString(36).substring(2, 5).toUpperCase();
-      return `PC-2026-${randomStr1}${randomStr2}`;
+      return `PC-2018-${randomStr1}${randomStr2}`;
     }
 
     function openModal() {
@@ -613,176 +667,236 @@
       row.innerHTML = `
         <button type="button" class="event-remove" onclick="document.getElementById('ev-${id}').remove()">×</button>
         <div class="event-item-top">
-          <input type="text" class="form-input ev-time" placeholder="Time (e.g. Today, 10:45 AM)" value="${time}" required>
-          <input type="text" class="form-input ev-title" placeholder="Event Title (e.g. Out for Delivery)" value="${title}" required>
+          <input type="text" class="form-input ev-time" placeholder="Time (e.g. Today, 10:45 AM)" value="${time}">
+          <input type="text" class="form-input ev-title" placeholder="Event Title (e.g. Out for Delivery)" value="${title}">
         </div>
-        <input type="text" class="form-input ev-loc" placeholder="Location Details (e.g. London, UK)" value="${loc}" required>
+        <input type="text" class="form-input ev-loc" placeholder="Location Details (e.g. London, UK)" value="${loc}">
       `;
       document.getElementById('eventsList').appendChild(row);
     }
 
+    // Holds the last successfully created tracking ID for copy
+    let _lastCreatedTrackingId = '';
+
+    function copyCreatedTrackingId() {
+      if (!_lastCreatedTrackingId) return;
+      navigator.clipboard.writeText(_lastCreatedTrackingId).then(() => {
+        const btn = document.getElementById('copyTrackingBtn');
+        btn.textContent = '✅ Copied!';
+        setTimeout(() => { btn.textContent = '📋 Copy Tracking ID'; }, 2000);
+      }).catch(() => {
+        // Fallback for older browsers
+        const el = document.createElement('textarea');
+        el.value = _lastCreatedTrackingId;
+        document.body.appendChild(el);
+        el.select();
+        document.execCommand('copy');
+        document.body.removeChild(el);
+        const btn = document.getElementById('copyTrackingBtn');
+        btn.textContent = '✅ Copied!';
+        setTimeout(() => { btn.textContent = '📋 Copy Tracking ID'; }, 2000);
+      });
+    }
+
+    function dismissSuccessModal() {
+      document.getElementById('trackingSuccessModal').classList.remove('active');
+    }
+
     async function handleFormSubmit(e) {
       e.preventDefault();
-      
+
+      const saveBtn = document.getElementById('saveBtn');
+      saveBtn.disabled = true;
+      saveBtn.textContent = '⏳ Saving...';
+
       let id = document.getElementById('formId').value.trim();
-      
+
       // If no ID (New Shipment), generate it NOW
       if (!isEditing && !id) {
         id = generateTrackingId();
       }
-      
-      if(!isEditing) {
-        let existing = await (typeof getShipmentAsync === 'function' ? getShipmentAsync(id) : getShipment(id));
-        if(existing) {
-          alert("Tracking ID match found! Generating a fresh unique code for you...");
+
+      if (!isEditing) {
+        try {
+          let existing = await (typeof getShipmentAsync === 'function' ? getShipmentAsync(id) : getShipment(id));
+          if (existing) {
+            console.log('Tracking ID collision detected, generating fresh ID...');
+            id = generateTrackingId();
+          }
+        } catch(err) {
+          console.warn('Could not check for duplicate ID:', err.message);
           id = generateTrackingId();
         }
       }
 
-      // Capture the FULL old shipment before saving (to detect any field changes)
+      // Capture the FULL old shipment before saving (to detect field changes)
       let oldShipment = null;
       if (isEditing) {
-        oldShipment = await (typeof getShipmentAsync === 'function' ? getShipmentAsync(id) : getShipment(id));
+        try {
+          oldShipment = await (typeof getShipmentAsync === 'function' ? getShipmentAsync(id) : getShipment(id));
+        } catch(err) {
+          console.warn('Could not fetch old shipment for diff:', err.message);
+        }
       }
 
       const events = [];
       document.querySelectorAll('.event-item').forEach(el => {
-        events.push({
-          time: el.querySelector('.ev-time').value.trim(),
-          title: el.querySelector('.ev-title').value.trim(),
-          loc: el.querySelector('.ev-loc').value.trim()
-        });
+        const t = el.querySelector('.ev-time').value.trim();
+        const ti = el.querySelector('.ev-title').value.trim();
+        const l = el.querySelector('.ev-loc').value.trim();
+        if (t || ti || l) { // skip fully-blank rows
+          events.push({ time: t, title: ti, loc: l });
+        }
       });
 
       const shipment = {
         id: id,
-        
+
         // Shipper
-        shipperName: document.getElementById('shipperName').value.trim(),
-        shipperPhone: document.getElementById('shipperPhone').value.trim(),
-        shipperEmail: document.getElementById('shipperEmail').value.trim(),
+        shipperName:    document.getElementById('shipperName').value.trim(),
+        shipperPhone:   document.getElementById('shipperPhone').value.trim(),
+        shipperEmail:   document.getElementById('shipperEmail').value.trim(),
         shipperAddress: document.getElementById('shipperAddress').value.trim(),
-        
+
         // Receiver
-        receiverName: document.getElementById('receiverName').value.trim(),
-        receiverPhone: document.getElementById('receiverPhone').value.trim(),
-        receiverEmail: document.getElementById('receiverEmail').value.trim(),
+        receiverName:    document.getElementById('receiverName').value.trim(),
+        receiverPhone:   document.getElementById('receiverPhone').value.trim(),
+        receiverEmail:   document.getElementById('receiverEmail').value.trim(),
         receiverAddress: document.getElementById('receiverAddress').value.trim(),
 
         // Details
-        service: document.getElementById('formService').value,
-        origin: document.getElementById('formOrigin').value.trim(),
-        destination: document.getElementById('formDest').value.trim(),
-        weight: document.getElementById('formWeight').value.trim(),
-        eta: document.getElementById('formEta').value.trim(),
-        status: document.getElementById('formStatus').value,
-        shipDate: document.getElementById('formShipDate').value.trim(),
+        service:      document.getElementById('formService').value,
+        origin:       document.getElementById('formOrigin').value.trim(),
+        destination:  document.getElementById('formDest').value.trim(),
+        weight:       document.getElementById('formWeight').value.trim(),
+        eta:          document.getElementById('formEta').value.trim(),
+        status:       document.getElementById('formStatus').value,
+        shipDate:     document.getElementById('formShipDate').value.trim(),
         deliveryTime: document.getElementById('formDeliveryTime').value.trim(),
-        pieceType: document.getElementById('formPieceType').value.trim(),
-        description: document.getElementById('formDescription').value.trim(),
+        pieceType:    document.getElementById('formPieceType').value.trim(),
+        description:  document.getElementById('formDescription').value.trim(),
         events: events
       };
+
+      // ===== SAVE TO SUPABASE =====
+      let saveSuccess = false;
+      let saveError = null;
 
       try {
         if (typeof saveShipmentAsync === 'function') {
           await saveShipmentAsync(shipment);
+          saveSuccess = true;
+          console.log('✅ Shipment saved to Supabase:', shipment.id);
         } else {
           saveShipment(shipment);
+          saveSuccess = true;
+          console.log('✅ Shipment saved to localStorage:', shipment.id);
         }
       } catch (err) {
-        console.error("Failed saving to Supabase:", err);
-        saveShipment(shipment);
+        saveError = err;
+        console.error('❌ Supabase save failed:', err.message || err);
+        // Fallback to localStorage
+        try {
+          saveShipment(shipment);
+          saveSuccess = true;
+          console.warn('⚠️ Saved to localStorage as fallback. Supabase error:', err.message);
+        } catch(localErr) {
+          console.error('❌ localStorage fallback also failed:', localErr.message);
+        }
       }
+
+      if (!saveSuccess) {
+        showToast('error', '❌ Failed to save shipment: ' + (saveError ? saveError.message : 'Unknown error'));
+        saveBtn.disabled = false;
+        saveBtn.textContent = '✅ Save & Create Shipment';
+        return;
+      }
+
       closeModal();
-      
-      // === EMAIL NOTIFICATIONS ===
+      saveBtn.disabled = false;
+      saveBtn.textContent = '✅ Save & Create Shipment';
+
+      // Refresh tables
+      await renderDashboard();
+      await renderShipments();
+
+      // ===== EMAIL NOTIFICATIONS =====
       if (!isEditing) {
-        // NEW SHIPMENT: Notify both shipper and receiver
-        showToast('info', '📦 Shipment created! Sending email notifications...');
-        
+        // Show the tracking ID success modal
+        _lastCreatedTrackingId = shipment.id;
+        document.getElementById('successTrackingId').textContent = shipment.id;
+        document.getElementById('successEmailStatus').textContent = 'Sending email notifications...';
+        document.getElementById('trackingSuccessModal').classList.add('active');
+
         if (typeof notifyShipmentCreated === 'function') {
           notifyShipmentCreated(shipment).then(results => {
             const sent   = results.filter(r => r.success);
             const failed = results.filter(r => !r.success);
-            
+
+            let emailMsg = '';
             if (sent.length > 0) {
-              showToast('success', `✅ Email sent to ${sent.length} recipient(s): ${sent.map(r=>r.email).join(', ')}`);
+              emailMsg += `✅ Email sent to: ${sent.map(r => r.email).join(', ')}`;
+              showToast('success', `✅ Email sent to ${sent.length} recipient(s)`);
             }
             if (failed.length > 0) {
-              const reasons = failed.map(r => `${r.email} (${r.reason || 'unknown error'})`).join(', ');
-              showToast('error', `❌ Email FAILED for: ${reasons}`);
-              console.error('Email sending failures:', failed);
+              const reasons = failed.map(r => `${r.email} (${r.reason || 'error'})`).join(', ');
+              emailMsg += (emailMsg ? ' | ' : '') + `❌ Failed: ${reasons}`;
+              showToast('error', `❌ Email failed for: ${failed.map(r=>r.email).join(', ')}`);
+              console.error('Email failures:', failed);
             }
             if (results.length === 0) {
-              showToast('warning', '⚠️ No emails sent — no shipper or receiver email was provided.');
+              emailMsg = '⚠️ No emails sent — no email addresses provided.';
+              showToast('warning', emailMsg);
             }
+            document.getElementById('successEmailStatus').textContent = emailMsg || 'No emails sent.';
           }).catch(err => {
-            showToast('error', '❌ Email system error: ' + (err.message || err));
+            const msg = '❌ Email error: ' + (err.message || String(err));
+            document.getElementById('successEmailStatus').textContent = msg;
+            showToast('error', msg);
             console.error('Email notification error:', err);
           });
         } else {
-          showToast('warning', '⚠️ Email system not loaded. Check that email-notifications.js is included.');
+          document.getElementById('successEmailStatus').textContent = '⚠️ Email system not loaded.';
+          showToast('warning', '⚠️ email-notifications.js not loaded.');
         }
+
       } else {
-        // EDITING: Detect ALL field changes and notify
+        // EDITING: Detect status change and send update email
         if (oldShipment) {
-          const TRACKED_FIELDS = [
-            { key: 'status',      label: 'Shipment Status' },
-            { key: 'origin',      label: 'Origin' },
-            { key: 'destination', label: 'Destination' },
-            { key: 'eta',         label: 'Expected Delivery Date' },
-            { key: 'service',     label: 'Service Type' },
-            { key: 'weight',      label: 'Weight' },
-            { key: 'shipDate',    label: 'Ship Date' },
-            { key: 'pieceType',   label: 'Piece Type' },
-            { key: 'description', label: 'Package Description' },
-          ];
+          const oldStatus = (oldShipment.status || '').trim();
+          const newStatus = (shipment.status || '').trim();
 
-          const changes = [];
-          TRACKED_FIELDS.forEach(f => {
-            const oldVal = (oldShipment[f.key] || '').toString().trim();
-            const newVal = (shipment[f.key]    || '').toString().trim();
-            if (oldVal !== newVal) {
-              changes.push({ field: f.label, from: oldVal || '(empty)', to: newVal || '(empty)' });
-            }
-          });
+          if (oldStatus !== newStatus) {
+            showToast('info', `📧 Status changed: ${oldStatus} → ${newStatus}. Sending update emails...`);
 
-          if (changes.length > 0) {
-            const summary = changes.map(c => `• ${c.field}: ${c.from} → ${c.to}`).join('\n');
-            showToast('info', `📧 ${changes.length} change(s) detected. Sending update emails...`);
-            console.log('Changes detected:\n' + summary);
-
-            if (typeof notifyShipmentUpdated === 'function') {
-              notifyShipmentUpdated(shipment, changes).then(results => {
+            if (typeof notifyStatusChanged === 'function') {
+              notifyStatusChanged(shipment, oldStatus).then(results => {
                 const sent   = results.filter(r => r.success);
                 const failed = results.filter(r => !r.success);
-                if (sent.length > 0) {
-                  showToast('success', `✅ Update email sent to: ${sent.map(r => r.email).join(', ')}`);
-                }
+                if (sent.length > 0)
+                  showToast('success', `✅ Status update emailed to: ${sent.map(r=>r.email).join(', ')}`);
                 if (failed.length > 0) {
                   const reasons = failed.map(r => `${r.email} (${r.reason || 'unknown'})`).join(', ');
-                  showToast('error', `❌ Email FAILED for: ${reasons}`);
+                  showToast('error', `❌ Email failed: ${reasons}`);
                   console.error('Email failures:', failed);
                 }
-                if (results.length === 0) {
-                  showToast('warning', '⚠️ No emails sent — no shipper or receiver email on file.');
-                }
+                if (results.length === 0)
+                  showToast('warning', '⚠️ No emails sent — no email on file.');
               }).catch(err => {
                 showToast('error', '❌ Email error: ' + (err.message || err));
                 console.error('Update email error:', err);
               });
+            } else {
+              showToast('warning', '⚠️ notifyStatusChanged not found.');
             }
           } else {
-            console.log('No tracked field changes detected — no email sent.');
+            showToast('success', '✅ Shipment updated successfully.');
           }
+        } else {
+          showToast('success', '✅ Shipment updated successfully.');
         }
       }
-      // === END EMAIL NOTIFICATIONS ===
-      
-      await renderDashboard();
-      if(document.getElementById('tab-shipments').style.display === 'block') {
-        await renderShipments();
-      }
+      // ===== END EMAIL NOTIFICATIONS =====
     }
   </script>
 

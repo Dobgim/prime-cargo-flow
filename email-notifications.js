@@ -6,14 +6,14 @@
 // CONFIGURATION
 // ============================================================
 const EMAILJS_CONFIG = {
-  publicKey:       'QyL7BqnQGwisU7yH9',
-  serviceId:       'service_5ddoly1',
-  templateCreated: 'template_3p4k6jg',   // Template for new shipment
-  templateUpdated: 'template_v3zbhgq',   // Template for status change
+  publicKey:       '7AjQGyp0tZ_33Ed9w',
+  serviceId:       'service_wz4szqe',
+  templateCreated: 'template_0pxhlex',   // Template for new shipment
+  templateUpdated: 'template_6r5tfk1',   // Template for status change
 };
 
 // Website domain
-const SITE_DOMAIN = 'https://primecargoflow.com';
+const SITE_DOMAIN = 'https://primelogisticscargo.com';
 
 // ============================================================
 // Internal: Ensure EmailJS is ready before every send
