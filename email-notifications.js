@@ -1,216 +1,113 @@
 // email-notifications.js
 // Email notification system for Prime Cargo Flow
-// Uses EmailJS (https://www.emailjs.com) for client-side email sending
+// Uses Web3Forms (https://web3forms.com) — notifications are delivered
+// to the email address registered with the access key below.
 
 // ============================================================
 // CONFIGURATION
 // ============================================================
-const EMAILJS_CONFIG = {
-  publicKey:       '7AjQGyp0tZ_33Ed9w',
-  serviceId:       'service_wz4szqe',
-  templateCreated: 'template_0pxhlex',   // Template for new shipment
-  templateUpdated: 'template_6r5tfk1',   // Template for status change
+const WEB3FORMS_CONFIG = {
+  accessKey: '2142c229-7d4b-4a06-9c01-a7d0c733624c',
+  endpoint:  'https://api.web3forms.com/submit',
 };
 
 // Website domain
 const SITE_DOMAIN = 'https://primelogisticscargo.com';
 
 // ============================================================
-// Internal: Ensure EmailJS is ready before every send
+// Send one notification email via Web3Forms
 // ============================================================
-function _ensureEmailJS() {
-  if (typeof emailjs === 'undefined') return false;
+async function sendEmailNotification(subject, message, replyTo) {
   try {
-    emailjs.init(EMAILJS_CONFIG.publicKey);
-    return true;
-  } catch (e) {
-    console.error('EmailJS init error:', e);
-    return false;
+    console.log('📧 Sending Web3Forms notification:', subject);
+    const payload = {
+      access_key: WEB3FORMS_CONFIG.accessKey,
+      subject:    subject,
+      from_name:  'Prime Logistics Cargo',
+      message:    message,
+    };
+    if (replyTo) payload.email = replyTo;
+
+    const res = await fetch(WEB3FORMS_CONFIG.endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    const data = await res.json();
+
+    if (data.success) {
+      console.log('✅ Notification sent:', subject);
+      return { success: true };
+    }
+    console.error('❌ Web3Forms error:', data.message);
+    return { success: false, reason: data.message || 'Unknown Web3Forms error' };
+  } catch (error) {
+    const errMsg = error.message || String(error);
+    console.error('❌ Notification FAILED:', errMsg);
+    return { success: false, reason: errMsg };
   }
 }
 
 // ============================================================
-// Send one email — re-initializes EmailJS each time
+// Helpers
 // ============================================================
-async function sendEmailNotification(templateId, params) {
-  // Always re-init to be safe
-  if (!_ensureEmailJS()) {
-    console.warn('⚠️ EmailJS library not loaded. Email skipped for:', params.to_email);
-    return { success: false, reason: 'library_not_loaded' };
-  }
-
-  try {
-    console.log('📧 Sending email to:', params.to_email, '| Template:', templateId);
-    const response = await emailjs.send(
-      EMAILJS_CONFIG.serviceId,
-      templateId,
-      params
-    );
-    console.log('✅ Email sent successfully to:', params.to_email, '| Status:', response.status, response.text);
-    return { success: true };
-  } catch (error) {
-    const errMsg = error.text || error.message || JSON.stringify(error);
-    console.error('❌ Email FAILED for:', params.to_email, '| Error:', errMsg);
-    return { success: false, reason: errMsg };
-  }
+function _shipmentSummary(shipment) {
+  const trackingUrl = `${SITE_DOMAIN}/track.html?id=${encodeURIComponent(shipment.id)}`;
+  return [
+    `Tracking ID:   ${shipment.id}`,
+    `Status:        ${shipment.status || 'PENDING'}`,
+    `Service:       ${shipment.service || 'Standard'}`,
+    `Origin:        ${shipment.origin || '--'}`,
+    `Destination:   ${shipment.destination || '--'}`,
+    `Weight:        ${shipment.weight || '--'} kg`,
+    `ETA:           ${shipment.eta || 'TBD'}`,
+    ``,
+    `Sender:        ${shipment.shipperName || '--'} (${shipment.shipperEmail || 'no email'})`,
+    `Receiver:      ${shipment.receiverName || '--'} (${shipment.receiverEmail || 'no email'})`,
+    ``,
+    `Track online:  ${trackingUrl}`,
+  ].join('\n');
 }
 
 // ============================================================
 // Notify on SHIPMENT CREATED
 // ============================================================
 async function notifyShipmentCreated(shipment) {
-  const trackingUrl = `${SITE_DOMAIN}/track.html?id=${encodeURIComponent(shipment.id)}`;
-  const results = [];
+  const subject = `📦 New Shipment Created — ${shipment.id}`;
+  const message =
+    `A new shipment has been created on Prime Logistics Cargo.\n\n` +
+    _shipmentSummary(shipment);
 
-  // Notify Shipper
-  if (shipment.shipperEmail && shipment.shipperEmail.trim() !== '') {
-    const result = await sendEmailNotification(EMAILJS_CONFIG.templateCreated, {
-      to_email:     shipment.shipperEmail.trim(),
-      to_name:      shipment.shipperName  || 'Valued Client',
-      tracking_id:  shipment.id,
-      service_type: shipment.service      || 'Standard',
-      origin:       shipment.origin       || '--',
-      destination:  shipment.destination  || '--',
-      eta:          shipment.eta          || 'TBD',
-      weight:       shipment.weight       || '--',
-      status:       shipment.status       || 'PENDING',
-      role:         'Shipper',
-      tracking_url: trackingUrl,
-    });
-    results.push({ role: 'Shipper', email: shipment.shipperEmail, ...result });
-  }
-
-  // Notify Receiver
-  if (shipment.receiverEmail && shipment.receiverEmail.trim() !== '') {
-    const result = await sendEmailNotification(EMAILJS_CONFIG.templateCreated, {
-      to_email:     shipment.receiverEmail.trim(),
-      to_name:      shipment.receiverName  || 'Valued Client',
-      tracking_id:  shipment.id,
-      service_type: shipment.service       || 'Standard',
-      origin:       shipment.origin        || '--',
-      destination:  shipment.destination   || '--',
-      eta:          shipment.eta           || 'TBD',
-      weight:       shipment.weight        || '--',
-      status:       shipment.status        || 'PENDING',
-      role:         'Receiver',
-      tracking_url: trackingUrl,
-    });
-    results.push({ role: 'Receiver', email: shipment.receiverEmail, ...result });
-  }
-
-  return results;
+  const result = await sendEmailNotification(subject, message, shipment.shipperEmail && shipment.shipperEmail.trim() || undefined);
+  return [{ role: 'Admin', email: 'your inbox (Web3Forms)', ...result }];
 }
 
 // ============================================================
 // Notify on STATUS CHANGE
 // ============================================================
 async function notifyStatusChanged(shipment, oldStatus) {
-  const trackingUrl = `${SITE_DOMAIN}/track.html?id=${encodeURIComponent(shipment.id)}`;
-  const results = [];
+  const subject = `🚚 Status Update — ${shipment.id}: ${oldStatus} → ${shipment.status}`;
+  const message =
+    `A shipment status has changed on Prime Logistics Cargo.\n\n` +
+    `Previous Status: ${oldStatus}\n` +
+    `New Status:      ${shipment.status}\n\n` +
+    _shipmentSummary(shipment);
 
-  // Notify Shipper
-  if (shipment.shipperEmail && shipment.shipperEmail.trim() !== '') {
-    const result = await sendEmailNotification(EMAILJS_CONFIG.templateUpdated, {
-      to_email:     shipment.shipperEmail.trim(),
-      to_name:      shipment.shipperName || 'Valued Client',
-      tracking_id:  shipment.id,
-      old_status:   oldStatus,
-      status:       shipment.status,
-      origin:       shipment.origin      || '--',
-      destination:  shipment.destination || '--',
-      eta:          shipment.eta         || 'TBD',
-      role:         'Shipper',
-      tracking_url: trackingUrl,
-    });
-    results.push({ role: 'Shipper', email: shipment.shipperEmail, ...result });
-  }
-
-  // Notify Receiver
-  if (shipment.receiverEmail && shipment.receiverEmail.trim() !== '') {
-    const result = await sendEmailNotification(EMAILJS_CONFIG.templateUpdated, {
-      to_email:     shipment.receiverEmail.trim(),
-      to_name:      shipment.receiverName || 'Valued Client',
-      tracking_id:  shipment.id,
-      old_status:   oldStatus,
-      status:       shipment.status,
-      origin:       shipment.origin       || '--',
-      destination:  shipment.destination  || '--',
-      eta:          shipment.eta          || 'TBD',
-      role:         'Receiver',
-      tracking_url: trackingUrl,
-    });
-    results.push({ role: 'Receiver', email: shipment.receiverEmail, ...result });
-  }
-
-  return results;
+  const result = await sendEmailNotification(subject, message);
+  return [{ role: 'Admin', email: 'your inbox (Web3Forms)', ...result }];
 }
 
 // ============================================================
 // Notify on ANY SHIPMENT UPDATE (origin, destination, ETA, etc.)
 // ============================================================
 async function notifyShipmentUpdated(shipment, changes) {
-  const trackingUrl = `${SITE_DOMAIN}/track.html?id=${encodeURIComponent(shipment.id)}`;
+  const changeLines = changes.map(c => `• ${c.field}: "${c.from}" → "${c.to}"`).join('\n');
+  const subject = `✏️ Shipment Updated — ${shipment.id} (${changes.length} change${changes.length === 1 ? '' : 's'})`;
+  const message =
+    `A shipment was edited on Prime Logistics Cargo.\n\n` +
+    `Changes:\n${changeLines}\n\n` +
+    _shipmentSummary(shipment);
 
-  // Build a plain-text and HTML summary of what changed
-  const changeLines = changes.map(c => `• ${c.field}: "${c.from}" → "${c.to}"`);
-  const changes_summary = changeLines.join('\n');
-  const changes_html = changeLines
-    .map(line => `<div style="padding:6px 0;border-bottom:1px solid #f0f0f0;font-size:13px;color:#334155;">${line}</div>`)
-    .join('');
-
-  const results = [];
-
-  // Notify Shipper
-  if (shipment.shipperEmail && shipment.shipperEmail.trim() !== '') {
-    const result = await sendEmailNotification(EMAILJS_CONFIG.templateUpdated, {
-      to_email:        shipment.shipperEmail.trim(),
-      to_name:         shipment.shipperName   || 'Valued Client',
-      tracking_id:     shipment.id,
-      old_status:      changes.find(c => c.field === 'Shipment Status')?.from || shipment.status,
-      status:          shipment.status,
-      origin:          shipment.origin        || '--',
-      destination:     shipment.destination   || '--',
-      eta:             shipment.eta           || 'TBD',
-      role:            'Shipper',
-      tracking_url:    trackingUrl,
-      changes_summary: changes_summary,
-      changes_html:    changes_html,
-      changes_count:   changes.length,
-    });
-    results.push({ role: 'Shipper', email: shipment.shipperEmail, ...result });
-  }
-
-  // Notify Receiver
-  if (shipment.receiverEmail && shipment.receiverEmail.trim() !== '') {
-    const result = await sendEmailNotification(EMAILJS_CONFIG.templateUpdated, {
-      to_email:        shipment.receiverEmail.trim(),
-      to_name:         shipment.receiverName   || 'Valued Client',
-      tracking_id:     shipment.id,
-      old_status:      changes.find(c => c.field === 'Shipment Status')?.from || shipment.status,
-      status:          shipment.status,
-      origin:          shipment.origin         || '--',
-      destination:     shipment.destination    || '--',
-      eta:             shipment.eta            || 'TBD',
-      role:            'Receiver',
-      tracking_url:    trackingUrl,
-      changes_summary: changes_summary,
-      changes_html:    changes_html,
-      changes_count:   changes.length,
-    });
-    results.push({ role: 'Receiver', email: shipment.receiverEmail, ...result });
-  }
-
-  return results;
+  const result = await sendEmailNotification(subject, message);
+  return [{ role: 'Admin', email: 'your inbox (Web3Forms)', ...result }];
 }
-
-// ============================================================
-// Initialize on page load (best-effort)
-// ============================================================
-window.addEventListener('load', () => {
-  if (typeof emailjs !== 'undefined') {
-    emailjs.init(EMAILJS_CONFIG.publicKey);
-    console.log('✅ EmailJS initialized on load.');
-  } else {
-    console.warn('⚠️ EmailJS library not yet available on load — will retry per-send.');
-  }
-});
