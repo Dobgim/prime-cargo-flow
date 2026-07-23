@@ -1,159 +1,216 @@
 // email-notifications.js
 // Email notification system for Prime Cargo Flow
-// Uses Web3Forms (https://web3forms.com) — no library needed, plain fetch()
-//
-// ┌──────────────────────────────────────────────────────────────┐
-// │  SETUP (one time):                                           │
-// │  1. Go to https://web3forms.com                              │
-// │  2. Enter your email (dobgimajoshua52@gmail.com) and click   │
-// │     "Create Access Key" — the key arrives in your inbox.     │
-// │  3. Paste the key below in accessKey.                        │
-// └──────────────────────────────────────────────────────────────┘
-const WEB3FORMS_CONFIG = {
-  accessKey: '2142c229-7d4b-4a06-9c01-a7d0c733624c',
-  endpoint:  'https://api.web3forms.com/submit',
-  fromName:  'Prime Logistics Cargo',
+// Uses EmailJS (https://www.emailjs.com) for client-side email sending
+
+// ============================================================
+// CONFIGURATION
+// ============================================================
+const EMAILJS_CONFIG = {
+  publicKey:       'QyL7BqnQGwisU7yH9',
+  serviceId:       'service_5ddoly1',
+  templateCreated: 'template_3p4k6jg',   // Template for new shipment
+  templateUpdated: 'template_v3zbhgq',   // Template for status change
 };
 
 // Website domain
 const SITE_DOMAIN = 'https://primecargoflow.com';
 
 // ============================================================
-// Internal: send one submission through Web3Forms.
-// The email is delivered to the inbox linked to the access key
-// (the admin). Shipper/receiver addresses are added as CC so
-// they receive a copy too.
+// Internal: Ensure EmailJS is ready before every send
 // ============================================================
-async function _sendWeb3Form({ subject, message, ccEmails, replyTo }) {
-  if (!WEB3FORMS_CONFIG.accessKey || WEB3FORMS_CONFIG.accessKey.startsWith('PASTE_')) {
-    console.error('❌ Web3Forms access key not set. Edit email-notifications.js and paste your key.');
-    return { success: false, reason: 'Web3Forms access key not configured' };
+function _ensureEmailJS() {
+  if (typeof emailjs === 'undefined') return false;
+  try {
+    emailjs.init(EMAILJS_CONFIG.publicKey);
+    return true;
+  } catch (e) {
+    console.error('EmailJS init error:', e);
+    return false;
   }
+}
 
-  const payload = {
-    access_key: WEB3FORMS_CONFIG.accessKey,
-    from_name:  WEB3FORMS_CONFIG.fromName,
-    subject:    subject,
-    message:    message,
-  };
-  if (ccEmails && ccEmails.length > 0) payload.ccemail = ccEmails.join(',');
-  if (replyTo) payload.email = replyTo;
+// ============================================================
+// Send one email — re-initializes EmailJS each time
+// ============================================================
+async function sendEmailNotification(templateId, params) {
+  // Always re-init to be safe
+  if (!_ensureEmailJS()) {
+    console.warn('⚠️ EmailJS library not loaded. Email skipped for:', params.to_email);
+    return { success: false, reason: 'library_not_loaded' };
+  }
 
   try {
-    console.log('📧 Sending via Web3Forms | Subject:', subject, '| CC:', payload.ccemail || '(none)');
-    const res  = await fetch(WEB3FORMS_CONFIG.endpoint, {
-      method:  'POST',
-      headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-      body:    JSON.stringify(payload),
-    });
-    const data = await res.json();
-    if (data.success) {
-      console.log('✅ Web3Forms email sent:', data.message);
-      return { success: true };
-    }
-    console.error('❌ Web3Forms rejected:', data.message);
-    return { success: false, reason: data.message || 'rejected by Web3Forms' };
-  } catch (err) {
-    const msg = err.message || String(err);
-    console.error('❌ Web3Forms network error:', msg);
-    return { success: false, reason: msg };
+    console.log('📧 Sending email to:', params.to_email, '| Template:', templateId);
+    const response = await emailjs.send(
+      EMAILJS_CONFIG.serviceId,
+      templateId,
+      params
+    );
+    console.log('✅ Email sent successfully to:', params.to_email, '| Status:', response.status, response.text);
+    return { success: true };
+  } catch (error) {
+    const errMsg = error.text || error.message || JSON.stringify(error);
+    console.error('❌ Email FAILED for:', params.to_email, '| Error:', errMsg);
+    return { success: false, reason: errMsg };
   }
-}
-
-// Collect the customer emails on a shipment (shipper + receiver)
-function _shipmentRecipients(shipment) {
-  const list = [];
-  if (shipment.shipperEmail  && shipment.shipperEmail.trim())  list.push({ role: 'Shipper',  email: shipment.shipperEmail.trim() });
-  if (shipment.receiverEmail && shipment.receiverEmail.trim()) list.push({ role: 'Receiver', email: shipment.receiverEmail.trim() });
-  return list;
-}
-
-function _shipmentDetailsBlock(shipment) {
-  return [
-    `Tracking ID:   ${shipment.id}`,
-    `Service:       ${shipment.service     || 'Standard'}`,
-    `Origin:        ${shipment.origin      || '--'}`,
-    `Destination:   ${shipment.destination || '--'}`,
-    `Weight:        ${shipment.weight      || '--'} kg`,
-    `Status:        ${shipment.status      || 'PENDING'}`,
-    `Expected ETA:  ${shipment.eta         || 'TBD'}`,
-    ``,
-    `Track online:  ${SITE_DOMAIN}/track.html?id=${encodeURIComponent(shipment.id)}`,
-  ].join('\n');
 }
 
 // ============================================================
 // Notify on SHIPMENT CREATED
 // ============================================================
 async function notifyShipmentCreated(shipment) {
-  const recipients = _shipmentRecipients(shipment);
+  const trackingUrl = `${SITE_DOMAIN}/track.html?id=${encodeURIComponent(shipment.id)}`;
+  const results = [];
 
-  const message = [
-    `A new shipment has been created.`,
-    ``,
-    `Shipper:  ${shipment.shipperName  || '--'} ${shipment.shipperEmail  ? '<' + shipment.shipperEmail.trim()  + '>' : ''}`,
-    `Receiver: ${shipment.receiverName || '--'} ${shipment.receiverEmail ? '<' + shipment.receiverEmail.trim() + '>' : ''}`,
-    ``,
-    _shipmentDetailsBlock(shipment),
-  ].join('\n');
+  // Notify Shipper
+  if (shipment.shipperEmail && shipment.shipperEmail.trim() !== '') {
+    const result = await sendEmailNotification(EMAILJS_CONFIG.templateCreated, {
+      to_email:     shipment.shipperEmail.trim(),
+      to_name:      shipment.shipperName  || 'Valued Client',
+      tracking_id:  shipment.id,
+      service_type: shipment.service      || 'Standard',
+      origin:       shipment.origin       || '--',
+      destination:  shipment.destination  || '--',
+      eta:          shipment.eta          || 'TBD',
+      weight:       shipment.weight       || '--',
+      status:       shipment.status       || 'PENDING',
+      role:         'Shipper',
+      tracking_url: trackingUrl,
+    });
+    results.push({ role: 'Shipper', email: shipment.shipperEmail, ...result });
+  }
 
-  const result = await _sendWeb3Form({
-    subject:  `📦 Shipment Created — ${shipment.id}`,
-    message:  message,
-    ccEmails: recipients.map(r => r.email),
-  });
+  // Notify Receiver
+  if (shipment.receiverEmail && shipment.receiverEmail.trim() !== '') {
+    const result = await sendEmailNotification(EMAILJS_CONFIG.templateCreated, {
+      to_email:     shipment.receiverEmail.trim(),
+      to_name:      shipment.receiverName  || 'Valued Client',
+      tracking_id:  shipment.id,
+      service_type: shipment.service       || 'Standard',
+      origin:       shipment.origin        || '--',
+      destination:  shipment.destination   || '--',
+      eta:          shipment.eta           || 'TBD',
+      weight:       shipment.weight        || '--',
+      status:       shipment.status        || 'PENDING',
+      role:         'Receiver',
+      tracking_url: trackingUrl,
+    });
+    results.push({ role: 'Receiver', email: shipment.receiverEmail, ...result });
+  }
 
-  // One send covers admin + all CCs; report per-recipient for the dashboard toasts
-  if (recipients.length === 0) return [];
-  return recipients.map(r => ({ role: r.role, email: r.email, ...result }));
+  return results;
 }
 
 // ============================================================
 // Notify on STATUS CHANGE
 // ============================================================
 async function notifyStatusChanged(shipment, oldStatus) {
-  const recipients = _shipmentRecipients(shipment);
+  const trackingUrl = `${SITE_DOMAIN}/track.html?id=${encodeURIComponent(shipment.id)}`;
+  const results = [];
 
-  const message = [
-    `Shipment status updated.`,
-    ``,
-    `Status change: ${oldStatus} → ${shipment.status}`,
-    ``,
-    _shipmentDetailsBlock(shipment),
-  ].join('\n');
+  // Notify Shipper
+  if (shipment.shipperEmail && shipment.shipperEmail.trim() !== '') {
+    const result = await sendEmailNotification(EMAILJS_CONFIG.templateUpdated, {
+      to_email:     shipment.shipperEmail.trim(),
+      to_name:      shipment.shipperName || 'Valued Client',
+      tracking_id:  shipment.id,
+      old_status:   oldStatus,
+      status:       shipment.status,
+      origin:       shipment.origin      || '--',
+      destination:  shipment.destination || '--',
+      eta:          shipment.eta         || 'TBD',
+      role:         'Shipper',
+      tracking_url: trackingUrl,
+    });
+    results.push({ role: 'Shipper', email: shipment.shipperEmail, ...result });
+  }
 
-  const result = await _sendWeb3Form({
-    subject:  `🚚 Status Update — ${shipment.id}: ${shipment.status}`,
-    message:  message,
-    ccEmails: recipients.map(r => r.email),
-  });
+  // Notify Receiver
+  if (shipment.receiverEmail && shipment.receiverEmail.trim() !== '') {
+    const result = await sendEmailNotification(EMAILJS_CONFIG.templateUpdated, {
+      to_email:     shipment.receiverEmail.trim(),
+      to_name:      shipment.receiverName || 'Valued Client',
+      tracking_id:  shipment.id,
+      old_status:   oldStatus,
+      status:       shipment.status,
+      origin:       shipment.origin       || '--',
+      destination:  shipment.destination  || '--',
+      eta:          shipment.eta          || 'TBD',
+      role:         'Receiver',
+      tracking_url: trackingUrl,
+    });
+    results.push({ role: 'Receiver', email: shipment.receiverEmail, ...result });
+  }
 
-  if (recipients.length === 0) return [];
-  return recipients.map(r => ({ role: r.role, email: r.email, ...result }));
+  return results;
 }
 
 // ============================================================
 // Notify on ANY SHIPMENT UPDATE (origin, destination, ETA, etc.)
 // ============================================================
 async function notifyShipmentUpdated(shipment, changes) {
-  const recipients = _shipmentRecipients(shipment);
+  const trackingUrl = `${SITE_DOMAIN}/track.html?id=${encodeURIComponent(shipment.id)}`;
 
+  // Build a plain-text and HTML summary of what changed
   const changeLines = changes.map(c => `• ${c.field}: "${c.from}" → "${c.to}"`);
+  const changes_summary = changeLines.join('\n');
+  const changes_html = changeLines
+    .map(line => `<div style="padding:6px 0;border-bottom:1px solid #f0f0f0;font-size:13px;color:#334155;">${line}</div>`)
+    .join('');
 
-  const message = [
-    `Shipment ${shipment.id} has been updated (${changes.length} change${changes.length === 1 ? '' : 's'}):`,
-    ``,
-    ...changeLines,
-    ``,
-    _shipmentDetailsBlock(shipment),
-  ].join('\n');
+  const results = [];
 
-  const result = await _sendWeb3Form({
-    subject:  `✏️ Shipment Updated — ${shipment.id}`,
-    message:  message,
-    ccEmails: recipients.map(r => r.email),
-  });
+  // Notify Shipper
+  if (shipment.shipperEmail && shipment.shipperEmail.trim() !== '') {
+    const result = await sendEmailNotification(EMAILJS_CONFIG.templateUpdated, {
+      to_email:        shipment.shipperEmail.trim(),
+      to_name:         shipment.shipperName   || 'Valued Client',
+      tracking_id:     shipment.id,
+      old_status:      changes.find(c => c.field === 'Shipment Status')?.from || shipment.status,
+      status:          shipment.status,
+      origin:          shipment.origin        || '--',
+      destination:     shipment.destination   || '--',
+      eta:             shipment.eta           || 'TBD',
+      role:            'Shipper',
+      tracking_url:    trackingUrl,
+      changes_summary: changes_summary,
+      changes_html:    changes_html,
+      changes_count:   changes.length,
+    });
+    results.push({ role: 'Shipper', email: shipment.shipperEmail, ...result });
+  }
 
-  if (recipients.length === 0) return [];
-  return recipients.map(r => ({ role: r.role, email: r.email, ...result }));
+  // Notify Receiver
+  if (shipment.receiverEmail && shipment.receiverEmail.trim() !== '') {
+    const result = await sendEmailNotification(EMAILJS_CONFIG.templateUpdated, {
+      to_email:        shipment.receiverEmail.trim(),
+      to_name:         shipment.receiverName   || 'Valued Client',
+      tracking_id:     shipment.id,
+      old_status:      changes.find(c => c.field === 'Shipment Status')?.from || shipment.status,
+      status:          shipment.status,
+      origin:          shipment.origin         || '--',
+      destination:     shipment.destination    || '--',
+      eta:             shipment.eta            || 'TBD',
+      role:            'Receiver',
+      tracking_url:    trackingUrl,
+      changes_summary: changes_summary,
+      changes_html:    changes_html,
+      changes_count:   changes.length,
+    });
+    results.push({ role: 'Receiver', email: shipment.receiverEmail, ...result });
+  }
+
+  return results;
 }
+
+// ============================================================
+// Initialize on page load (best-effort)
+// ============================================================
+window.addEventListener('load', () => {
+  if (typeof emailjs !== 'undefined') {
+    emailjs.init(EMAILJS_CONFIG.publicKey);
+    console.log('✅ EmailJS initialized on load.');
+  } else {
+    console.warn('⚠️ EmailJS library not yet available on load — will retry per-send.');
+  }
+});

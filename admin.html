@@ -3,9 +3,9 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Admin Portal - Prime Logistics Cargo</title>
+  <title>Admin Portal - Prime Cargo Flow</title>
   <link rel="stylesheet" href="admin.css">
-  <link rel="icon" href="favicon.svg">
+  <link rel="icon" href="favicon.png">
   <style>
     /* ===== Toast Notifications ===== */
     #toastContainer { position:fixed; bottom:24px; right:24px; z-index:99999; display:flex; flex-direction:column; gap:10px; }
@@ -27,7 +27,7 @@
   <div id="loginContainer" class="hidden">
     <div class="login-box">
       <div class="login-header">
-        <img src="logo.svg" alt="Prime Logistics Cargo Logo" style="border-radius: 8px;">
+        <img src="logo.png" alt="Prime Cargo Flow Logo">
         <h2>Admin Portal</h2>
         <p>Enter your credentials to manage shipments</p>
       </div>
@@ -58,14 +58,12 @@
   <!-- ==================== DASHBOARD CONTAINER ==================== -->
   <div id="dashboardContainer" class="hidden">
     <!-- Sidebar -->
-    <aside class="sidebar" id="adminSidebar">
+    <aside class="sidebar">
       <div class="sidebar-header">
-        <img src="logo.svg" alt="Logo">
-        <div class="sidebar-brand" style="font-size: 1rem; line-height: 1.2;">PRIME LOGISTICS<br><span>CARGO</span></div>
-        <button class="sidebar-close" onclick="closeSidebar()" aria-label="Close menu"><i data-lucide="x"></i></button>
+        <img src="logo.png" alt="Logo">
+        <div class="sidebar-brand">PRIME CARGO<span>FLOW</span></div>
       </div>
       <nav class="sidebar-nav">
-        <div class="nav-section-label">Menu</div>
         <div class="nav-item active" onclick="switchTab('dashboard')">
           <span class="nav-icon"><i data-lucide="bar-chart-2"></i></span> Dashboard
         </div>
@@ -75,22 +73,17 @@
         <div class="nav-item" onclick="window.location.href='index.html'">
           <span class="nav-icon"><i data-lucide="globe"></i></span> View Website
         </div>
-        <div class="nav-item nav-logout" style="margin-top:auto;" onclick="logoutAdmin()">
-          <span class="nav-icon"><i data-lucide="log-out"></i></span> Logout
+        <div class="nav-item" style="margin-top:auto;" onclick="logoutAdmin()">
+          <span class="nav-icon">🚪</span> Logout
         </div>
       </nav>
     </aside>
-
-    <!-- Mobile backdrop: closes the menu when tapped -->
-    <div class="sidebar-backdrop" id="sidebarBackdrop" onclick="closeSidebar()"></div>
 
     <!-- Main Content -->
     <main class="main-content">
       
       <header class="topbar">
-        <button class="mobile-menu-btn" id="hamburgerBtn" onclick="toggleSidebar()" aria-label="Open menu">
-          <span></span><span></span><span></span>
-        </button>
+        <button class="mobile-menu-btn" onclick="document.querySelector('.sidebar').classList.toggle('open')">☰</button>
         <div class="topbar-title" id="pageTitle">Dashboard Overview</div>
         <div class="topbar-user">
           <span>Admin</span>
@@ -123,21 +116,19 @@
           </div>
 
           <div class="card">
-            <div class="table-wrap">
-              <table class="table">
-                <thead>
-                  <tr>
-                    <th>Tracking ID</th>
-                    <th>Destination</th>
-                    <th>Status</th>
-                    <th>Actions</th>
-                  </tr>
-                </thead>
-                <tbody id="recentTableBody">
-                  <!-- Rendered via JS -->
-                </tbody>
-              </table>
-            </div>
+            <table class="table">
+              <thead>
+                <tr>
+                  <th>Tracking ID</th>
+                  <th>Destination</th>
+                  <th>Status</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="recentTableBody">
+                <!-- Rendered via JS -->
+              </tbody>
+            </table>
           </div>
         </div>
 
@@ -149,23 +140,21 @@
           </div>
 
           <div class="card">
-            <div class="table-wrap">
-              <table class="table">
-                <thead>
-                  <tr>
-                    <th>Tracking ID</th>
-                    <th>Service</th>
-                    <th>Origin</th>
-                    <th>Destination</th>
-                    <th>Status</th>
-                    <th>Actions</th>
-                  </tr>
-                </thead>
-                <tbody id="allTableBody">
-                  <!-- Rendered via JS -->
-                </tbody>
-              </table>
-            </div>
+            <table class="table">
+              <thead>
+                <tr>
+                  <th>Tracking ID</th>
+                  <th>Service</th>
+                  <th>Origin</th>
+                  <th>Destination</th>
+                  <th>Status</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="allTableBody">
+                <!-- Rendered via JS -->
+              </tbody>
+            </table>
           </div>
         </div>
 
@@ -308,7 +297,8 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="supabase-config.js"></script>
   <script src="tracking-db.js"></script>
-  <!-- Web3Forms email notifications (no external library needed) -->
+  <!-- EmailJS for notifications -->
+  <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
   <script src="email-notifications.js"></script>
   <script>
     // ===== Toast Notification System =====
@@ -409,27 +399,6 @@
       checkAuth();
     }
 
-    // --- Mobile Sidebar (hamburger menu) ---
-    function toggleSidebar() {
-      const sidebar = document.getElementById('adminSidebar');
-      const isOpen = sidebar.classList.toggle('open');
-      document.getElementById('sidebarBackdrop').classList.toggle('show', isOpen);
-      document.getElementById('hamburgerBtn').classList.toggle('is-open', isOpen);
-      document.body.classList.toggle('sidebar-locked', isOpen);
-    }
-
-    function closeSidebar() {
-      document.getElementById('adminSidebar').classList.remove('open');
-      document.getElementById('sidebarBackdrop').classList.remove('show');
-      document.getElementById('hamburgerBtn').classList.remove('is-open');
-      document.body.classList.remove('sidebar-locked');
-    }
-
-    // Close with Escape key
-    document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') closeSidebar();
-    });
-
     // --- 2. Dashboard Logic ---
     let isEditing = false;
 
@@ -437,7 +406,6 @@
     function switchTab(tabId) {
       document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
       event.currentTarget.classList.add('active');
-      closeSidebar(); // auto-close the menu on phones after choosing a tab
       
       document.getElementById('tab-dashboard').style.display = 'none';
       document.getElementById('tab-shipments').style.display = 'none';
@@ -537,10 +505,10 @@
 
     // Modal & Form Logic
     function generateTrackingId() {
-      // Format: PC-2018-XXXXX
+      // Format: PC-2026-XXXXX
       const randomStr1 = Math.random().toString(36).substring(2, 6).toUpperCase();
       const randomStr2 = Math.random().toString(36).substring(2, 5).toUpperCase();
-      return `PC-2018-${randomStr1}${randomStr2}`;
+      return `PC-2026-${randomStr1}${randomStr2}`;
     }
 
     function openModal() {

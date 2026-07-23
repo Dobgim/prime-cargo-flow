@@ -1,8 +1,8 @@
 // supabase-config.js
 // Supabase connection configuration for Prime Cargo Flow
 
-const SUPABASE_URL = 'https://tfggijvctlpfxrqsxsje.supabase.co';
-const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRmZ2dpanZjdGxwZnhycXN4c2plIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzc3Mjg2MzEsImV4cCI6MjA5MzMwNDYzMX0.tpfs0a_EwD_UQUGGLQD5JIzXdVZGe6886LGkM_PspG0';
+const SUPABASE_URL = 'https://cntxycpcxmjzeoeahbwu.supabase.co';
+const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNudHh5Y3BjeG1qemVvZWFoYnd1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzYxOTIxMTAsImV4cCI6MjA5MTc2ODExMH0.prJ_D82YDMIff0iVv7pEqoEiAp6nssJqykBUIlnhVIo';
 
 // Initialize the Supabase client
 const _supabase = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);

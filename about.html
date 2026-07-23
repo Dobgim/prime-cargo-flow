@@ -1,84 +1,363 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Network | Prime Logistics Cargo</title>
-  <link rel="stylesheet" href="styles.css">
-  <script src="https://unpkg.com/lucide@latest"></script>
-  <link rel="icon" href="favicon.svg">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>About Us – Prime Cargo Flow</title>
+  <meta name="description" content="Learn about Prime Cargo Flow — 15 years of global logistics excellence, our mission, values, and the team that makes worldwide shipping reliable." />
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="icon" href="favicon.png" />
+
+  <style>
+    .about-image-placeholder {
+      width: 100%;
+      height: 480px;
+      background: linear-gradient(135deg, var(--navy-deep), var(--navy-royal));
+      border-radius: var(--radius-lg);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 100px;
+      box-shadow: var(--shadow-lg);
+      position: relative;
+      overflow: hidden;
+    }
+    .about-image-placeholder::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at 30% 70%, rgba(245,166,35,0.2), transparent 60%);
+    }
+    .about-image-placeholder::after {
+      content: '';
+      position: absolute;
+      width: 300px; height: 300px;
+      border-radius: 50%;
+      border: 2px solid rgba(245,166,35,0.15);
+      top: 50%; left: 50%;
+      transform: translate(-50%, -50%);
+      animation: globe-spin 20s linear infinite;
+    }
+    .milestone-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 24px;
+      margin-top: 40px;
+    }
+    .milestone-card {
+      background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: var(--radius-md);
+      padding: 28px;
+      text-align: center;
+      transition: var(--transition);
+    }
+    .milestone-card:hover {
+      background: rgba(245,166,35,0.08);
+      border-color: rgba(245,166,35,0.3);
+      transform: translateY(-4px);
+    }
+    .milestone-num {
+      font-family: 'Outfit', sans-serif;
+      font-size: 42px;
+      font-weight: 800;
+      color: var(--gold);
+      line-height: 1;
+      margin-bottom: 8px;
+    }
+    .milestone-label {
+      font-size: 14px;
+      color: rgba(255,255,255,0.6);
+      font-weight: 500;
+    }
+  </style>
+
 </head>
 <body>
-  <nav class="navbar">
-    <a href="index.html" class="nav-logo">Prime Logistics Cargo<span>.</span></a>
-    <div class="nav-links">
-      <a href="index.html">Home</a>
-      <a href="about.html" class="active">About Us</a>
-      <a href="services.html">Services</a>
-      <a href="contact.html">Contact Us</a>
-      <a href="track.html" class="nav-cta">Track Package</a>
-    </div>
-  </nav>
 
-  <div class="page-header">
-    <h1>The Prime Logistics Cargo <span>About Us</span></h1>
-    <p>A globally distributed mesh of intelligent logistics hubs.</p>
+<!-- ===== Loader ===== -->
+<div id="page-loader">
+  <img src="logo.png" alt="Prime Cargo Flow" class="loader-logo" />
+  <div class="loader-bar"><div class="loader-fill"></div></div>
+</div>
+<script>
+  (function(){function h(){var e=document.getElementById('page-loader');if(e)e.classList.add('hidden');}setTimeout(h,2000);setTimeout(h,5000);document.addEventListener('DOMContentLoaded',function(){setTimeout(h,1200);});})();
+</script>
+
+<!-- ===== Navbar ===== -->
+<nav class="navbar" id="navbar">
+  <a class="nav-logo" href="index.html">
+    <img src="logo.png" alt="Prime Cargo Flow Logo" />
+    <div class="nav-logo-text">
+      <span class="brand-name">PRIME CARGO</span>
+      <span class="brand-sub">FLOW</span>
+    </div>
+  </a>
+  <div class="nav-links" id="navLinks">
+    <a href="index.html">Home</a>
+    <a href="about.html" class="active">About Us</a>
+    <a href="services.html">Services</a>
+    <a href="contact.html">Contact</a>
+    <a href="track.html" class="nav-cta">Track Package</a>
   </div>
+  <div class="hamburger" id="hamburger"><span></span><span></span><span></span></div>
+</nav>
 
-  <section class="grid-section" style="padding-top: 50px;">
-    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 60px; align-items: center; max-width: 1200px; margin: 0 auto; margin-bottom: 80px;">
-      <div>
-        <h2 style="font-size: 2.5rem; margin-bottom: 20px; color: var(--accent-primary);">Our Vision</h2>
-        <p style="font-size: 1.1rem; color: var(--text-secondary); margin-bottom: 20px;">At Prime Logistics Cargo, we don't just move freight—we engineer the future of global trade. Born from a desire to eliminate supply chain inefficiencies, we have built a decentralized, hyper-fast logistics network that spans 150+ countries.</p>
-        <p style="font-size: 1.1rem; color: var(--text-secondary);">Our elite team of systems architects and supply chain veterans work tirelessly to ensure that whether it's a critical bio-asset or large-scale manufacturing components, your cargo arrives exactly when it needs to.</p>
+<!-- ===== Page Header ===== -->
+<div class="page-header">
+  <h1>About <span style="color:var(--gold)">Prime Cargo Flow</span></h1>
+  <p>More than logistics — a commitment to delivering excellence across every mile.</p>
+  <div class="breadcrumb">
+    <a href="index.html">Home</a>
+    <span>/</span>
+    <span style="color:rgba(255,255,255,0.6)">About Us</span>
+  </div>
+</div>
+
+<!-- ===== Our Story ===== -->
+<div style="background:var(--off-white); padding:100px 40px;">
+  <div style="max-width:1300px; margin:0 auto;">
+    <div class="about-intro">
+      <div class="about-image-wrap">
+        <div class="about-image-placeholder"><i data-lucide="globe"></i></div>
+        <div class="about-badge-float">
+          <div class="number">15+</div>
+          <div class="label">Years of Trust</div>
+        </div>
       </div>
-      <div>
-        <img src="https://images.unsplash.com/photo-1553413077-190dd305871c?auto=format&fit=crop&q=80&w=800" alt="Global Logistics Warehouse" style="width: 100%; border-radius: 8px; border: 1px solid var(--border-color); box-shadow: 0 20px 40px rgba(0,0,0,0.5);">
+      <div class="about-text">
+        <div class="section-tag">Our Story</div>
+        <h2 class="section-title" style="text-align:left;">Founded on <span class="highlight">Passion</span> for Global Connectivity</h2>
+        <p style="font-size:16px; color:var(--gray-text); line-height:1.8; margin-bottom:16px;">
+          Founded in 2009, Prime Cargo Flow began with a simple yet powerful vision: to make worldwide shipping accessible, reliable, and transparent for everyone. From our humble beginning as a small courier service in New York, we have grown into a globally recognized logistics brand serving clients across 180+ countries.
+        </p>
+        <p style="font-size:16px; color:var(--gray-text); line-height:1.8; margin-bottom:28px;">
+          Over 15 years, we have built a reputation for dependability, innovation, and care. Every shipment — whether a small parcel or a full container — is treated with the same level of precision and dedication that our founding values demand.
+        </p>
+        <div class="about-features">
+          <div class="about-feature"><div class="check">✓</div>ISO 9001 Certified</div>
+          <div class="about-feature"><div class="check">✓</div>IATA Approved Partner</div>
+          <div class="about-feature"><div class="check">✓</div>24/7 Customer Support</div>
+          <div class="about-feature"><div class="check">✓</div>Real-Time GPS Tracking</div>
+          <div class="about-feature"><div class="check">✓</div>Fully Insured Shipments</div>
+          <div class="about-feature"><div class="check">✓</div>Eco-Friendly Fleet</div>
+        </div>
       </div>
     </div>
+  </div>
+</div>
 
-    <div style="text-align: center; max-width: 800px; margin: 100px auto 60px;">
-      <h2 style="font-size: 2.5rem; margin-bottom: 20px;">Executive <span>Leadership</span></h2>
-      <p style="color: var(--text-secondary); font-size: 1.1rem;">Guided by industry veterans with decades of experience in global freight and technology.</p>
+<!-- ===== Milestones Dark ===== -->
+<div class="section-dark">
+  <div style="max-width:1300px; margin:0 auto;">
+    <div class="section-header">
+      <div class="section-tag" style="background:rgba(245,166,35,0.15); border-color:rgba(245,166,35,0.3);">Our Track Record</div>
+      <h2 class="section-title">Numbers That <span class="highlight">Speak for Themselves</span></h2>
     </div>
-
-    <div style="display: grid; grid-template-columns: 1fr 2fr; gap: 50px; background: var(--bg-secondary); padding: 50px; border-radius: 8px; border: 1px solid var(--border-color); max-width: 1000px; margin: 0 auto;">
-      <div>
-        <img src="https://images.unsplash.com/photo-1560250097-0b93528c311a?auto=format&fit=crop&q=80&w=600" alt="CEO Portrait" style="width: 100%; border-radius: 8px; object-fit: cover; aspect-ratio: 3/4; border-bottom: 4px solid var(--accent-primary);">
+    <div class="milestone-grid">
+      <div class="milestone-card anim-fade-up">
+        <div class="milestone-num">50K+</div>
+        <div class="milestone-label">Packages Delivered Annually</div>
       </div>
-      <div style="display: flex; flex-direction: column; justify-content: center;">
-        <h3 style="font-size: 2rem; color: var(--text-primary); margin-bottom: 5px;">Richard Sterling</h3>
-        <h4 style="color: var(--accent-primary); font-family: var(--font-body); letter-spacing: 2px; text-transform: uppercase; margin-bottom: 25px;">Chief Executive Officer</h4>
-        <p style="font-size: 1.1rem; color: var(--text-secondary); margin-bottom: 20px; font-style: italic;">"Logistics is the invisible lifeblood of the global economy. At Prime Logistics Cargo, our mission is to make it faster, safer, and entirely transparent. We are not just participating in the industry; we are actively rewriting the rules of what is possible."</p>
-        <p style="font-size: 1.1rem; color: var(--text-secondary);">With over 25 years of experience in international supply chain management, Richard has transformed Prime Logistics Cargo from a regional carrier into a global powerhouse, pioneering the use of Quantum Tracking and AI-driven neural routing.</p>
+      <div class="milestone-card anim-fade-up">
+        <div class="milestone-num">180+</div>
+        <div class="milestone-label">Countries Connected</div>
       </div>
-    </div>
-  </section>
-
-  <footer>
-    <div class="footer-grid">
-      <div class="footer-col">
-        <h4 style="font-size:2rem; font-family:var(--font-heading); font-weight:700;">Prime Logistics Cargo<span>.</span></h4>
-        <p>Building the nervous system for global trade.</p>
+      <div class="milestone-card anim-fade-up">
+        <div class="milestone-num">99.8%</div>
+        <div class="milestone-label">On-Time Delivery Rate</div>
       </div>
-      <div class="footer-col">
-        <h4>Home</h4>
-        <ul>
-          <li><a href="about.html">Network Status</a></li>
-          <li><a href="services.html">Services</a></li>
-          <li><a href="track.html">Asset Tracking</a></li>
-        </ul>
+      <div class="milestone-card anim-fade-up">
+        <div class="milestone-num">3,500+</div>
+        <div class="milestone-label">Business Clients</div>
       </div>
-      <div class="footer-col">
-        <h4>Contact Us</h4>
-        <p>secure@aeris.network<br>+1 (800) 555-PRIME</p>
+      <div class="milestone-card anim-fade-up">
+        <div class="milestone-num">15+</div>
+        <div class="milestone-label">Years Experience</div>
+      </div>
+      <div class="milestone-card anim-fade-up">
+        <div class="milestone-num">120+</div>
+        <div class="milestone-label">Expert Team Members</div>
       </div>
     </div>
-    <div class="footer-bottom">
-      <p>&copy; 2018 Prime Logistics Cargo Logistics Network. All systems operational.</p>
-    </div>
-  </footer>
+  </div>
+</div>
 
-  <script>lucide.createIcons();</script>
+<!-- ===== Our Values ===== -->
+<div style="background:var(--off-white); padding:100px 40px;">
+  <div style="max-width:1300px; margin:0 auto;">
+    <div class="section-header">
+      <div class="section-tag">Core Values</div>
+      <h2 class="section-title">The Principles That <span class="highlight">Drive Us</span></h2>
+      <p class="section-desc">Everything we do is guided by these fundamental values that ensure the best experience for every client.</p>
+    </div>
+    <div class="values-grid">
+      <div class="value-card anim-fade-up">
+        <div class="value-icon"><i data-lucide="handshake"></i></div>
+        <h3>Integrity</h3>
+        <p>We operate with complete transparency and honesty in every transaction, every update, and every promise made.</p>
+      </div>
+      <div class="value-card anim-fade-up">
+        <div class="value-icon"><i data-lucide="gem"></i></div>
+        <h3>Excellence</h3>
+        <p>Mediocrity is not in our vocabulary. We set and exceed the highest standards in cargo handling and customer service.</p>
+      </div>
+      <div class="value-card anim-fade-up">
+        <div class="value-icon"><i data-lucide="leaf"></i></div>
+        <h3>Sustainability</h3>
+        <p>We are committed to protecting the planet for future generations through responsible and eco-conscious logistics.</p>
+      </div>
+      <div class="value-card anim-fade-up">
+        <div class="value-icon"><i data-lucide="rocket"></i></div>
+        <h3>Innovation</h3>
+        <p>We constantly invest in technology and processes to deliver smarter, faster, and more efficient shipping solutions.</p>
+      </div>
+      <div class="value-card anim-fade-up">
+        <div class="value-icon">❤️</div>
+        <h3>Care</h3>
+        <p>Whether it is a business shipment or a beloved pet, we treat every cargo as if it were our own most precious possession.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== Team ===== -->
+<div style="background:var(--white); padding:100px 40px;">
+  <div style="max-width:1300px; margin:0 auto;">
+    <div class="section-header">
+      <div class="section-tag">Meet the Team</div>
+      <h2 class="section-title">The People <span class="highlight">Behind Prime Cargo Flow</span></h2>
+      <p class="section-desc">Our expert global team works tirelessly to ensure every shipment reaches its destination safely.</p>
+    </div>
+    <div class="team-grid">
+      <div class="team-card anim-fade-up">
+        <div class="team-avatar" style="background:linear-gradient(135deg,#1a3a6e,#f5a623)">RK</div>
+        <div class="team-name">Robert Kingston</div>
+        <div class="team-role">Chief Executive Officer</div>
+      </div>
+      <div class="team-card anim-fade-up">
+        <div class="team-avatar" style="background:linear-gradient(135deg,#d4881a,#132244)">AM</div>
+        <div class="team-name">Amara Mitchell</div>
+        <div class="team-role">Head of Operations</div>
+      </div>
+      <div class="team-card anim-fade-up">
+        <div class="team-avatar" style="background:linear-gradient(135deg,#22c55e,#1a3a6e)">JP</div>
+        <div class="team-name">James Pereira</div>
+        <div class="team-role">Global Logistics Director</div>
+      </div>
+      <div class="team-card anim-fade-up">
+        <div class="team-avatar" style="background:linear-gradient(135deg,#f5a623,#0a1628)">SL</div>
+        <div class="team-name">Sofia Larsen</div>
+        <div class="team-role">Customer Experience Lead</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== CTA ===== -->
+<div class="cta-banner">
+  <div class="cta-banner-inner">
+    <h2>Ship With Confidence Today</h2>
+    <p>Experience the Prime Cargo Flow difference — where every shipment is our priority.</p>
+    <a href="contact.html" class="btn-dark">Get in Touch →</a>
+  </div>
+</div>
+
+<!-- ===== Footer ===== -->
+<footer>
+  <div class="footer-grid">
+    <div class="footer-brand">
+      <a class="nav-logo" href="index.html">
+        <img src="logo.png" alt="Prime Cargo Flow" style="height:48px; width:auto; border-radius:8px;" />
+        <div class="nav-logo-text">
+          <span class="brand-name">PRIME CARGO</span>
+          <span class="brand-sub">FLOW</span>
+        </div>
+      </a>
+      <p>Your trusted partner for worldwide cargo transportation. Delivering excellence across every mile, every border, every time.</p>
+      <div class="footer-socials">
+        <div class="social-btn"><i data-lucide="facebook"></i></div><div class="social-btn"><i data-lucide="twitter"></i></div>
+        <div class="social-btn"><i data-lucide="instagram"></i></div><div class="social-btn"><i data-lucide="linkedin"></i></div>
+      </div>
+    </div>
+    <div class="footer-col">
+      <h4>Quick Links</h4>
+      <ul>
+        <li><a href="index.html">→ Home</a></li>
+        <li><a href="about.html">→ About Us</a></li>
+        <li><a href="services.html">→ Our Services</a></li>
+        <li><a href="track.html">→ Track Package</a></li>
+        <li><a href="contact.html">→ Contact Us</a></li>
+      </ul>
+    </div>
+    <div class="footer-col">
+      <h4>Our Services</h4>
+      <ul>
+        <li><a href="services.html">→ Air Freight</a></li>
+        <li><a href="services.html">→ Sea Freight</a></li>
+        <li><a href="services.html">→ Land Transport</a></li>
+        <li><a href="services.html">→ Custom Clearance</a></li>
+        <li><a href="services.html">→ 3PL Services</a></li>
+      </ul>
+    </div>
+    <div class="footer-col">
+      <h4>Contact Info</h4>
+      <div class="footer-contact-item">
+        <div class="contact-icon"><i data-lucide="map-pin"></i></div>
+        <p style="font-size:14px; color:rgba(255,255,255,0.55); line-height:1.5;">123 Cargo Avenue, NY 10001, USA</p>
+      </div>
+      <div class="footer-contact-item">
+        <div class="contact-icon"><i data-lucide="phone"></i></div>
+        <a href="tel:+12125550199" style="font-size:14px; color:rgba(255,255,255,0.55);">+1 (212) 555-0199</a>
+      </div>
+      <div class="footer-contact-item">
+        <div class="contact-icon"><i data-lucide="mail"></i></div>
+        <a href="mailto:info@primecargoflow.com" style="font-size:14px; color:rgba(255,255,255,0.55);">info@primecargoflow.com</a>
+      </div>
+    </div>
+  </div>
+  <div class="footer-bottom">
+    <p>© 2018 <span>Prime Cargo Flow</span>. All rights reserved.</p>
+    <p>Designed for reliable global shipping</p>
+  </div>
+</footer>
+
+<button class="back-top" id="backTop" onclick="window.scrollTo({top:0,behavior:'smooth'})">↑</button>
+
+<script>
+window.addEventListener('DOMContentLoaded', () => setTimeout(() => document.getElementById('page-loader').classList.add('hidden'), 1500));
+setTimeout(() => { const l = document.getElementById('page-loader'); if (l && !l.classList.contains('hidden')) l.classList.add('hidden'); }, 4000);
+window.addEventListener('scroll', () => {
+  document.getElementById('navbar').classList.toggle('scrolled', window.scrollY > 60);
+  document.getElementById('backTop').classList.toggle('visible', window.scrollY > 400);
+});
+document.getElementById('hamburger').addEventListener('click', function(){
+  this.classList.toggle('open');
+  document.getElementById('navLinks').classList.toggle('open');
+});
+const obs = new IntersectionObserver(es => es.forEach(e => { if(e.isIntersecting) e.target.classList.add('visible'); }), {threshold:0.12});
+document.querySelectorAll('.anim-fade-up').forEach(el => obs.observe(el));
+</script>
+
+<!-- Lucide Icons -->
+<script src="https://unpkg.com/lucide@latest"></script>
+<script>
+  setTimeout(() => {
+    lucide.createIcons();
+  }, 100);
+</script>
+
+
+  <!-- Smartsupp Live Chat -->
+  <script type="text/javascript">
+  var _smartsupp = _smartsupp || {};
+  _smartsupp.key = '4e5c115ef6663b34060271513c3e09710e2cb534';
+  window.smartsupp||(function(d) {
+    var s,c,o=smartsupp=function(){ o._.push(arguments)};o._=[];
+    s=d.getElementsByTagName('script')[0];c=d.createElement('script');
+    c.type='text/javascript';c.charset='utf-8';c.async=true;
+    c.src='https://www.smartsuppchat.com/loader.js?';s.parentNode.insertBefore(c,s);
+  })(document);
+  </script>
 </body>
 </html>
