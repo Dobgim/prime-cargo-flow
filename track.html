@@ -302,47 +302,74 @@ function buildCurve(a,b){
   return pts;
 }
 
-window.liveShipmentPos = 0; // Start fresh from origin when page loads
+window.liveShipmentPos = 0;      // index along the curve
+window.liveTraveledKm = 0;       // real distance covered so far
+window.liveRouteKm = 0;          // total route distance
+window.liveSpeedKmh = 65;        // real-world speed for the transport mode
+
+// Real-world cruising speeds (km/h) per transport mode
+function modeSpeedKmh(service){
+  const t=(service||'').toLowerCase();
+  if(/air|flight|plane|express/.test(t))      return 800;  // cargo aircraft
+  if(/sea|ocean|ship|vessel|marine/.test(t))  return 35;   // container ship (~19 knots)
+  if(/rail|train/.test(t))                    return 60;   // freight rail
+  return 65;                                               // road / land haulage
+}
+
+// Great-circle distance between two [lat,lng] points, in km
+function haversineKm(a,b){
+  const R=6371, toRad=d=>d*Math.PI/180;
+  const dLat=toRad(b[0]-a[0]), dLng=toRad(b[1]-a[1]);
+  const h=Math.sin(dLat/2)**2+Math.cos(toRad(a[0]))*Math.cos(toRad(b[0]))*Math.sin(dLng/2)**2;
+  return 2*R*Math.asin(Math.sqrt(h));
+}
 
 // ===== Live continuous animation & polling =====
 function startLiveAnimation() {
   if(!curvePoints.length||!pkgMarker)return;
   if(window.animTimer) clearInterval(window.animTimer);
 
+  let last = Date.now();
+
   window.animTimer = setInterval(() => {
-    let status = window.liveShipmentStatus || 'PENDING';
+    const now = Date.now();
+    const hours = (now - last) / 3600000;   // real elapsed time in hours
+    last = now;
+
+    const status = window.liveShipmentStatus || 'PENDING';
+    const routeKm = window.liveRouteKm || 1;
 
     if(status === 'PENDING' || status === 'ON HOLD') {
-      // Do nothing -> Pauses directly on the spot
+      // Parked -> stays exactly where it is
     } else if (status === 'DELIVERED') {
-      // Zip quickly to the end and stop
-      window.liveShipmentPos += 0.8; 
+      // Close out the remaining leg quickly, then stop
+      window.liveTraveledKm += window.liveSpeedKmh * hours * 500;
     } else {
-      // IN TRANSIT, PICKED UP, OUT FOR DELIVERY
-      // Move steadily forward from wherever it currently is!
-      window.liveShipmentPos += 0.015; 
+      // PICKED UP / IN TRANSIT / OUT FOR DELIVERY -> real-world pace
+      window.liveTraveledKm += window.liveSpeedKmh * hours;
     }
 
-    if(window.liveShipmentPos < 0) window.liveShipmentPos = 0;
-    if(window.liveShipmentPos >= curvePoints.length - 1) {
-      window.liveShipmentPos = curvePoints.length - 1;
-      if (status === 'DELIVERED') clearInterval(window.animTimer);
-    }
-    
-    // Remember position so we don't snap back on page refresh/re-open
+    if(window.liveTraveledKm < 0) window.liveTraveledKm = 0;
+    if(window.liveTraveledKm > routeKm) window.liveTraveledKm = routeKm;
+
+    window.liveShipmentPos = (window.liveTraveledKm / routeKm) * (curvePoints.length - 1);
+    if(window.liveTraveledKm >= routeKm && status === 'DELIVERED') clearInterval(window.animTimer);
+
+    // Remember distance + timestamp so the package keeps travelling between visits
     if(window.liveShipmentId) {
-       localStorage.setItem('pkgPos_' + window.liveShipmentId, window.liveShipmentPos);
+       localStorage.setItem('pkgFrac_' + window.liveShipmentId, window.liveTraveledKm / routeKm);
+       localStorage.setItem('pkgTs_' + window.liveShipmentId, now);
     }
-    
+
     // Interpolate for ultra-smooth sub-point movement
     const p1 = Math.floor(window.liveShipmentPos);
     const p2 = Math.min(p1 + 1, curvePoints.length - 1);
     const fract = window.liveShipmentPos - p1;
     const lat = curvePoints[p1][0] + (curvePoints[p2][0] - curvePoints[p1][0]) * fract;
     const lng = curvePoints[p1][1] + (curvePoints[p2][1] - curvePoints[p1][1]) * fract;
-    
+
     if(pkgMarker) pkgMarker.setPosition(new google.maps.LatLng(lat, lng));
-  }, 30); // smooth 30fps steady movement
+  }, 250);
 }
 
 // ===== Build map with real Google Maps API =====
@@ -422,6 +449,15 @@ async function buildMap(origin,dest,status){
 
   // Build route curve
   curvePoints = buildCurve(a, b);
+
+  // Real route length (curve adds ~5% over the great-circle distance)
+  window.liveRouteKm = Math.max(haversineKm(a, b) * 1.05, 1);
+  // Resume the distance already covered (including time passed since the last visit)
+  window.liveTraveledKm = Math.min(
+    (window.liveStartFraction || 0) * window.liveRouteKm + (window.liveOfflineHours || 0) * window.liveSpeedKmh,
+    window.liveRouteKm
+  );
+  window.liveShipmentPos = (window.liveTraveledKm / window.liveRouteKm) * (curvePoints.length - 1);
   const path = curvePoints.map(p => ({lat:p[0], lng:p[1]}));
 
   // Dashed background line
@@ -552,14 +588,31 @@ async function trackPackage(){
     window.liveShipmentStatus = s.status;
     window.liveShipmentId = s.id;
     
-    // Calculate memory position vs base status position, take max so it never goes backward
+    // Speed for this shipment's transport mode
+    window.liveSpeedKmh = modeSpeedKmh(s.service);
+
+    // Fraction of the route already covered: whichever is further, the status
+    // milestone or the distance remembered from previous visits
     const basePct = STATUS_PCT[s.status] || 0;
-    const baseIdx = (basePct / 100) * 100; // 100 items in curve
-    let savedPos = parseFloat(localStorage.getItem('pkgPos_' + s.id));
-    if(isNaN(savedPos)) savedPos = 0;
+    let savedFrac = parseFloat(localStorage.getItem('pkgFrac_' + s.id));
+    if(isNaN(savedFrac)) savedFrac = 0;
+    window.liveStartFraction = Math.max(basePct / 100, savedFrac);
+
+    // Time that passed while the page was closed still counts as travel.
+    // First visit: measure from the ship date so the package sits where a real
+    // one would be after that many hours on the road.
+    const moving = !['PENDING','ON HOLD','DELIVERED'].includes(s.status);
+    const lastTs = parseFloat(localStorage.getItem('pkgTs_' + s.id));
+    let sinceMs = 0;
+    if(moving){
+      if(!isNaN(lastTs)) sinceMs = Date.now() - lastTs;
+      else if(s.shipDate){
+        const sd = new Date(s.shipDate).getTime();
+        if(!isNaN(sd)) sinceMs = Date.now() - sd;
+      }
+    }
+    window.liveOfflineHours = Math.max(0, sinceMs / 3600000);
     
-    // Resume exactly where it was previously unless the new status specifies an even further base distance
-    window.liveShipmentPos = Math.max(baseIdx, savedPos);
 
     if(s.origin&&s.destination)buildMap(s.origin,s.destination,s.status);
 
