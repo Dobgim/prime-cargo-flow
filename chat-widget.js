@@ -4,7 +4,7 @@
   // ============================================================
   // CONFIG — Set your admin email here
   // ============================================================
-  const ADMIN_NOTIFY_EMAIL = 'primecargoflow@gmail.com'; // <-- Your email to receive chat leads
+  const ADMIN_NOTIFY_EMAIL = 'primecargoflow22@gmail.com'; // <-- Your email to receive chat leads
 
   // ============================================================
   // STATE

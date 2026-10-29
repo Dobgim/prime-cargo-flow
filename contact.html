@@ -79,8 +79,8 @@
           <div class="contact-info-icon" style="color:var(--gold)"><i data-lucide="mail"></i></div>
           <div class="contact-info-text">
             <h4>Email Us</h4>
-            <p>General: <a href="mailto:info@primecargoflow.com">info@primecargoflow.com</a></p>
-            <p>Support: <a href="mailto:support@primecargoflow.com">support@primecargoflow.com</a></p>
+            <p>General: <a href="mailto:primecargoflow22@gmail.com">primecargoflow22@gmail.com</a></p>
+            <p>Support: <a href="mailto:primecargoflow22@gmail.com">primecargoflow22@gmail.com</a></p>
           </div>
         </div>
         
@@ -98,48 +98,83 @@
       <!-- Contact Form Right -->
       <div class="contact-form-wrap anim-fade-up" style="animation-delay:0.2s;">
         <h3 style="font-family:'Outfit',sans-serif; font-size:24px; font-weight:700; color:var(--navy-deep); margin-bottom:24px;">Send a Message</h3>
-        <form onsubmit="event.preventDefault(); alert('Message sent successfully! Our team will contact you shortly.'); this.reset();">
+        <form id="contactForm" action="https://api.web3forms.com/submit" method="POST">
+          <input type="hidden" name="access_key" value="9a78c7ea-7d21-43b3-a45e-d062f36cb73e" />
+          <input type="hidden" name="from_name" value="Prime Cargo Flow Website" />
+          <input type="hidden" name="subject" value="New Contact Form Submission — Prime Cargo Flow" />
+          <input type="hidden" name="redirect" value="false" />
           
           <div class="form-row">
             <div class="form-group">
               <label class="form-label">First Name</label>
-              <input type="text" class="form-input" placeholder="John" required />
+              <input type="text" name="first_name" class="form-input" placeholder="John" required />
             </div>
             <div class="form-group">
               <label class="form-label">Last Name</label>
-              <input type="text" class="form-input" placeholder="Doe" required />
+              <input type="text" name="last_name" class="form-input" placeholder="Doe" required />
             </div>
           </div>
           
           <div class="form-row">
             <div class="form-group">
               <label class="form-label">Email Address</label>
-              <input type="email" class="form-input" placeholder="john@example.com" required />
+              <input type="email" name="email" class="form-input" placeholder="john@example.com" required />
             </div>
             <div class="form-group">
               <label class="form-label">Phone Number</label>
-              <input type="tel" class="form-input" placeholder="+1 (555) 000-0000" />
+              <input type="tel" name="phone" class="form-input" placeholder="+1 (555) 000-0000" />
             </div>
           </div>
           
           <div class="form-group">
             <label class="form-label">Subject / Inquiry Type</label>
-            <select class="form-select" required>
+            <select name="inquiry_type" class="form-select" required>
               <option value="" disabled selected>Select an option...</option>
-              <option value="quote">Request a Free Quote</option>
-              <option value="track">Tracking Issue / Inquiry</option>
-              <option value="partner">Partnership Opportunities</option>
-              <option value="general">General Information</option>
+              <option value="Request a Free Quote">Request a Free Quote</option>
+              <option value="Tracking Issue / Inquiry">Tracking Issue / Inquiry</option>
+              <option value="Partnership Opportunities">Partnership Opportunities</option>
+              <option value="General Information">General Information</option>
             </select>
           </div>
 
           <div class="form-group">
             <label class="form-label">Message Details</label>
-            <textarea class="form-textarea" placeholder="How can we help you today? Please include any relevant details like weight, dimensions, origin, and destination if requesting a quote." required></textarea>
+            <textarea name="message" class="form-textarea" placeholder="How can we help you today? Please include any relevant details like weight, dimensions, origin, and destination if requesting a quote." required></textarea>
           </div>
           
-          <button type="submit" class="btn-primary" style="width:100%; justify-content:center;">Send Message →</button>
+          <button type="submit" id="contactSubmitBtn" class="btn-primary" style="width:100%; justify-content:center;">Send Message →</button>
+          <p id="contactFormMsg" style="display:none;text-align:center;margin-top:14px;font-size:14px;"></p>
         </form>
+        <script>
+        document.getElementById('contactForm').addEventListener('submit', async function(e) {
+          e.preventDefault();
+          const btn = document.getElementById('contactSubmitBtn');
+          const msg = document.getElementById('contactFormMsg');
+          btn.disabled = true;
+          btn.textContent = 'Sending...';
+          const formData = new FormData(this);
+          try {
+            const res = await fetch('https://api.web3forms.com/submit', { method: 'POST', body: formData });
+            const data = await res.json();
+            if (data.success) {
+              msg.style.display = 'block';
+              msg.style.color = '#16a34a';
+              msg.textContent = '✅ Message sent! Our team will contact you shortly.';
+              this.reset();
+            } else {
+              msg.style.display = 'block';
+              msg.style.color = '#dc2626';
+              msg.textContent = '❌ Failed to send. Please try again.';
+            }
+          } catch(err) {
+            msg.style.display = 'block';
+            msg.style.color = '#dc2626';
+            msg.textContent = '❌ An error occurred. Please try again.';
+          }
+          btn.disabled = false;
+          btn.textContent = 'Send Message →';
+        });
+        </script>
       </div>
 
     </div>
@@ -216,7 +251,7 @@
       </div>
       <div class="footer-contact-item">
         <div class="contact-icon"><i data-lucide="mail"></i></div>
-        <a href="mailto:info@primecargoflow.com" style="font-size:14px; color:rgba(255,255,255,0.55);">info@primecargoflow.com</a>
+        <a href="mailto:primecargoflow22@gmail.com" style="font-size:14px; color:rgba(255,255,255,0.55);">primecargoflow22@gmail.com</a>
       </div>
     </div>
   </div>
