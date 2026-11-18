@@ -28,11 +28,15 @@ async function sendEmailNotification(to_email, to_name, subject, html_body) {
 
   try {
     console.log('📧 Sending email to:', to_email, '| Subject:', subject);
+    const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timeoutId = controller ? setTimeout(() => controller.abort(), 15000) : null;
     const response = await fetch('https://api.web3forms.com/submit', {
       method:  'POST',
       headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
       body:    JSON.stringify(payload),
+      signal: controller ? controller.signal : undefined,
     });
+    if (timeoutId) clearTimeout(timeoutId);
     const data = await response.json();
     if (data.success) {
       console.log('✅ Email sent successfully to:', to_email);
@@ -42,8 +46,11 @@ async function sendEmailNotification(to_email, to_name, subject, html_body) {
       return { success: false, reason: data.message };
     }
   } catch (error) {
-    console.error('❌ Email FAILED for:', to_email, '| Error:', error.message);
-    return { success: false, reason: error.message };
+    const reason = error.name === 'AbortError'
+      ? 'Email request timed out'
+      : (error.message || 'Network request failed');
+    console.error('❌ Email FAILED for:', to_email, '| Error:', reason);
+    return { success: false, reason };
   }
 }
 

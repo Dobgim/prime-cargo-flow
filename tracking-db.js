@@ -232,29 +232,39 @@ async function getShipmentAsync(id) {
 
 // Save or update a shipment (async)
 async function saveShipmentAsync(shipment) {
+  // Save locally first so an unavailable Supabase service cannot lose a shipment.
+  initLocalDB();
+  const shipments = JSON.parse(localStorage.getItem(DB_KEY) || '[]');
+  const idx = shipments.findIndex(s => s.id.toUpperCase() === shipment.id.toUpperCase());
+  if (idx >= 0) {
+    shipments[idx] = shipment;
+  } else {
+    shipments.unshift(shipment);
+  }
+  localStorage.setItem(DB_KEY, JSON.stringify(shipments));
+
   if (!isSupabaseReady()) {
-    // localStorage fallback
-    initLocalDB();
-    const shipments = JSON.parse(localStorage.getItem(DB_KEY) || '[]');
-    const idx = shipments.findIndex(s => s.id.toUpperCase() === shipment.id.toUpperCase());
-    if (idx >= 0) {
-      shipments[idx] = shipment;
-    } else {
-      shipments.unshift(shipment);
-    }
-    localStorage.setItem(DB_KEY, JSON.stringify(shipments));
     return;
   }
 
-  const record = mapToSupabaseRecord(shipment);
+  try {
+    const record = mapToSupabaseRecord(shipment);
+    const result = await Promise.race([
+      _supabase
+        .from('shipments')
+        .upsert(record, { onConflict: 'id' }),
+      new Promise((_, reject) => setTimeout(
+        () => reject(new Error('Supabase request timed out')),
+        8000
+      ))
+    ]);
 
-  // Try upsert (insert or update)
-  const { error } = await _supabase
-    .from('shipments')
-    .upsert(record, { onConflict: 'id' });
-
-  if (error) {
-    console.error('Error saving shipment:', error.message);
+    if (result.error) {
+      console.error('Error saving shipment to Supabase:', result.error.message);
+      throw result.error;
+    }
+  } catch (error) {
+    console.warn('Shipment saved locally; Supabase sync failed:', error.message || error);
     throw error;
   }
 }

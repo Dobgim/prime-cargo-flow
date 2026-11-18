@@ -688,9 +688,11 @@
         } else {
           saveShipment(shipment);
         }
+        showToast('success', `✅ Shipment ${shipment.id} created successfully.`);
       } catch (err) {
         console.error("Failed saving to Supabase:", err);
         saveShipment(shipment);
+        showToast('warning', `⚠️ Shipment ${shipment.id} was saved locally, but cloud sync is unavailable.`);
       }
       closeModal();
       
