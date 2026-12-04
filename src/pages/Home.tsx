@@ -3,7 +3,6 @@ import { ArrowRight, ArrowUpRight, PackageSearch, Quote, Star } from 'lucide-rea
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { RouteLines } from '../components/PageHero';
-import { QuickTrack } from '../components/QuickTrack';
 import { SectionHeading } from '../components/SectionHeading';
 import { CountUp, Reveal, Stagger, StaggerItem } from '../components/motion';
 import { FEATURES, SERVICES, STATS, TESTIMONIALS, WHY } from '../data/content';
@@ -80,8 +79,8 @@ function Hero() {
       <div className="grid-bg absolute inset-0 -z-10 opacity-30" />
       <RouteLines />
 
-      <motion.div style={{ y, opacity: fade }} className="container-x grid items-center gap-12 lg:grid-cols-[1.15fr_0.85fr]">
-        <div>
+      <motion.div style={{ y, opacity: fade }} className="container-x">
+        <div className="max-w-3xl">
           <motion.span
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
@@ -155,14 +154,6 @@ function Hero() {
           </motion.dl>
         </div>
 
-        <motion.div
-          initial={{ opacity: 0, x: 40, rotateY: -12 }}
-          animate={{ opacity: 1, x: 0, rotateY: 0 }}
-          transition={{ delay: 1.2, duration: 0.9, ease: [0.22, 1, 0.36, 1] }}
-          style={{ perspective: 1200 }}
-        >
-          <QuickTrack />
-        </motion.div>
       </motion.div>
     </section>
   );

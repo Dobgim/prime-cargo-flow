@@ -1,7 +1,8 @@
 import { AnimatePresence, motion } from 'framer-motion';
-import { AlertCircle, ArrowRight, Download, Loader2, MapPin, Printer, Route, Search } from 'lucide-react';
+import { AlertCircle, ArrowRight, FileText, Loader2, MapPin, Route, Search } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useSearchParams } from 'react-router';
+import { Invoice, InvoiceActions } from '../components/Invoice';
 import { PageHero } from '../components/PageHero';
 import { ShipmentMap } from '../components/ShipmentMap';
 import { getShipment } from '../lib/db';
@@ -141,7 +142,7 @@ function Idle() {
       {[
         { img: '/images/port-aerial.jpg', t: 'Find your tracking ID', d: 'It is on your shipping receipt and in your confirmation email.' },
         { img: '/images/land-transport.jpg', t: 'Follow it live', d: 'See your package move along its route at real-world speed.' },
-        { img: '/images/warehouse-racks.jpg', t: 'Keep a receipt', d: 'Print or download a PDF receipt with the full history.' },
+        { img: '/images/warehouse-racks.jpg', t: 'Keep your invoice', d: 'Print or download your invoice with a QR code.' },
       ].map((c, n) => (
         <motion.div
           key={c.t}
@@ -164,206 +165,78 @@ function Idle() {
   );
 }
 
-function Info({ l, v, accent }: { l: string; v: string; accent?: boolean }) {
-  return (
-    <div>
-      <p className="text-[11px] font-semibold uppercase tracking-wider text-ink-400">{l}</p>
-      <p className={`mt-1 break-words font-medium ${accent ? 'text-signal-600' : 'text-ink-900'}`}>{v || '--'}</p>
-    </div>
-  );
-}
-
 function Receipt({ s }: { s: Shipment }) {
-  const liveStatus = s.status;
-  const printRef = useRef<HTMLDivElement>(null);
-  const [busy, setBusy] = useState(false);
-  const pct = STATUS_PCT[liveStatus] ?? 0;
-  const stepIdx = PROGRESS_STEPS.indexOf(liveStatus as (typeof PROGRESS_STEPS)[number]);
-
-  async function downloadPdf() {
-    if (!printRef.current) return;
-    setBusy(true);
-    try {
-      const [{ default: html2canvas }, { jsPDF }] = await Promise.all([import('html2canvas-pro'), import('jspdf')]);
-      const canvas = await html2canvas(printRef.current, {
-        scale: 2,
-        useCORS: true,
-        backgroundColor: '#ffffff',
-        logging: false,
-        ignoreElements: (node) => node.classList?.contains('pdf-skip') ?? false,
-      });
-      const img = canvas.toDataURL('image/png');
-      const pdf = new jsPDF('p', 'mm', 'a4');
-      const w = pdf.internal.pageSize.getWidth();
-      const h = (canvas.height * w) / canvas.width;
-      const ph = pdf.internal.pageSize.getHeight();
-      let left = h;
-      let pos = 0;
-      pdf.addImage(img, 'PNG', 0, pos, w, h);
-      left -= ph;
-      while (left > 0) {
-        pos -= ph;
-        pdf.addPage();
-        pdf.addImage(img, 'PNG', 0, pos, w, h);
-        left -= ph;
-      }
-      pdf.save(`PrimeCargoFlow_${s.id}_Receipt.pdf`);
-    } catch (err) {
-      console.error(err);
-      alert('PDF generation failed. Try using Print instead.');
-    }
-    setBusy(false);
-  }
+  const status = s.status;
+  const invoiceRef = useRef<HTMLDivElement>(null);
+  const pct = STATUS_PCT[status] ?? 0;
+  const stepIdx = PROGRESS_STEPS.indexOf(status as (typeof PROGRESS_STEPS)[number]);
 
   return (
-    <motion.div initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.6 }}>
-      <div ref={printRef} className="overflow-hidden rounded-[2rem] bg-white shadow-xl ring-1 ring-sand-200">
-        {/* Header */}
-        <div className="relative overflow-hidden bg-ink-950 px-6 py-7 sm:px-10">
-          <img src="/images/containers.jpg" alt="" aria-hidden className="absolute inset-0 h-full w-full object-cover opacity-20" />
-          <div className="relative flex flex-wrap items-center justify-between gap-4">
-            <div className="flex items-center gap-3">
-              <img src="/logo.png" alt="Prime Cargo Flow" className="h-12 w-12 rounded-xl" />
-              <div>
-                <p className="font-display text-lg font-bold text-white">PRIME CARGO FLOW</p>
-                <p className="text-xs uppercase tracking-[0.25em] text-signal-400">Global Logistics</p>
-              </div>
-            </div>
-            <div className="text-right">
-              <p className="text-[11px] uppercase tracking-wider text-ink-300">Tracking ID</p>
-              <p className="font-mono text-xl font-bold text-white">{s.id}</p>
-            </div>
+    <motion.div initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.6 }} className="space-y-8">
+      {/* Summary */}
+      <div className="overflow-hidden rounded-[2rem] bg-white shadow-xl ring-1 ring-sand-200">
+        <div className="flex flex-wrap items-center justify-between gap-4 px-6 py-6 sm:px-10">
+          <div>
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-ink-400">Tracking ID</p>
+            <p className="font-mono text-2xl font-bold text-ink-900">{s.id}</p>
+            <p className="mt-1 flex flex-wrap items-center gap-2 text-sm text-ink-500">
+              <MapPin className="h-4 w-4 text-signal-500" /> {s.origin || '--'} <ArrowRight className="h-3.5 w-3.5" /> {s.destination || '--'}
+            </p>
           </div>
-        </div>
-
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-ink-100 px-6 py-4 sm:px-10">
-          <p className="text-sm text-ink-500">
-            Service: <span className="font-semibold text-ink-900">{s.service || '--'}</span>
-          </p>
           <motion.span
-            key={liveStatus}
+            key={status}
             initial={{ scale: 0.8, opacity: 0 }}
             animate={{ scale: 1, opacity: 1 }}
-            className={`inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-xs font-bold uppercase tracking-wide ring-1 ${statusClasses(liveStatus)}`}
+            className={`inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-xs font-bold uppercase tracking-wide ring-1 ${statusClasses(status)}`}
           >
-            <span className="h-1.5 w-1.5 rounded-full bg-current" /> {STATUS_LABEL[liveStatus] ?? liveStatus}
+            <span className="h-1.5 w-1.5 rounded-full bg-current" /> {STATUS_LABEL[status] ?? status}
           </motion.span>
         </div>
-
-        <div className="space-y-10 px-6 py-8 sm:px-10">
-          {/* Progress */}
-          <div>
-            <div className="h-2.5 overflow-hidden rounded-full bg-ink-100">
-              <motion.div
-                className="h-full rounded-full bg-linear-to-r from-signal-500 to-mint-400"
-                initial={{ width: 0 }}
-                animate={{ width: `${pct}%` }}
-                transition={{ duration: 1.2, ease: [0.22, 1, 0.36, 1] }}
-              />
-            </div>
-            <div className="mt-3 grid grid-cols-5 gap-1 text-center text-[11px] sm:text-xs">
-              {PROGRESS_STEPS.map((st, i) => (
-                <span key={st} className={i <= stepIdx ? 'font-semibold text-ink-900' : 'text-ink-300'}>
-                  {STATUS_LABEL[st]}
-                </span>
-              ))}
-            </div>
+        <div className="border-t border-ink-100 px-6 py-6 sm:px-10">
+          <div className="h-2.5 overflow-hidden rounded-full bg-ink-100">
+            <motion.div
+              className="h-full rounded-full bg-linear-to-r from-signal-500 to-mint-400"
+              initial={{ width: 0 }}
+              animate={{ width: `${pct}%` }}
+              transition={{ duration: 1.2, ease: [0.22, 1, 0.36, 1] }}
+            />
           </div>
-
-          {/* People */}
-          <div className="grid gap-5 md:grid-cols-2">
-            {[
-              { h: 'Sender', n: s.shipperName, p: s.shipperPhone, e: s.shipperEmail, a: s.shipperAddress },
-              { h: 'Receiver', n: s.receiverName, p: s.receiverPhone, e: s.receiverEmail, a: s.receiverAddress },
-            ].map((x) => (
-              <div key={x.h} className="rounded-2xl bg-sand-50 p-5 ring-1 ring-sand-200">
-                <p className="text-xs font-bold uppercase tracking-[0.2em] text-signal-600">{x.h}</p>
-                <div className="mt-4 grid grid-cols-2 gap-4">
-                  <Info l="Full name" v={x.n || 'Not provided'} />
-                  <Info l="Phone" v={x.p} />
-                  <Info l="Email" v={x.e} />
-                  <Info l="Address" v={x.a} />
-                </div>
-              </div>
-            ))}
-          </div>
-
-          {/* Details */}
-          <div className="grid grid-cols-2 gap-6 rounded-2xl border border-ink-100 p-5 sm:grid-cols-3 lg:grid-cols-6">
-            <Info l="Origin" v={s.origin} />
-            <Info l="Destination" v={s.destination} />
-            <Info l="Weight" v={s.weight} />
-            <Info l="Piece type" v={s.pieceType} />
-            <Info l="Ship date" v={s.shipDate} />
-            <Info l="Expected delivery" v={[s.eta, s.deliveryTime].filter(Boolean).join(' ')} accent />
-          </div>
-
-          {s.description && (
-            <div className="rounded-2xl bg-sand-50 p-5 ring-1 ring-sand-200">
-              <p className="text-[11px] font-semibold uppercase tracking-wider text-ink-400">Package description</p>
-              <p className="mt-1 text-ink-700">{s.description}</p>
-            </div>
-          )}
-
-          {/* Map */}
-          <div className="pdf-skip">
-            <p className="mb-3 flex items-center gap-2 text-sm font-semibold text-ink-700">
-              <span className="relative flex h-2.5 w-2.5">
-                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-signal-500 opacity-75" />
-                <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-signal-500" />
+          <div className="mt-3 grid grid-cols-5 gap-1 text-center text-[11px] sm:text-xs">
+            {PROGRESS_STEPS.map((st, i) => (
+              <span key={st} className={i <= stepIdx ? 'font-semibold text-ink-900' : 'text-ink-300'}>
+                {STATUS_LABEL[st]}
               </span>
-              Live shipment route
-            </p>
-            {s.origin && s.destination && <ShipmentMap shipment={s} />}
-          </div>
-
-          {/* Timeline */}
-          <div>
-            <h4 className="text-lg font-bold">Tracking history</h4>
-            {s.events.length ? (
-              <ol className="mt-5">
-                {s.events.map((ev, i) => {
-                  const now = i === 0 && liveStatus !== 'DELIVERED';
-                  return (
-                    <motion.li
-                      key={`${ev.time}-${i}`}
-                      initial={{ opacity: 0, x: -16 }}
-                      animate={{ opacity: 1, x: 0 }}
-                      transition={{ delay: 0.2 + i * 0.08 }}
-                      className="relative flex gap-4 pb-6 last:pb-0"
-                    >
-                      <div className="flex flex-col items-center">
-                        <span className={`relative mt-1 h-3.5 w-3.5 rounded-full ring-4 ${now ? 'bg-signal-500 ring-signal-500/20' : 'bg-mint-500 ring-mint-500/15'}`}>
-                          {now && <span className="absolute inset-0 animate-ping rounded-full bg-signal-500" />}
-                        </span>
-                        {i < s.events.length - 1 && <span className="mt-1 w-px flex-1 bg-ink-100" />}
-                      </div>
-                      <div>
-                        <p className="text-xs text-ink-400">{ev.time}</p>
-                        <p className="font-semibold text-ink-900">{ev.title}</p>
-                        <p className="mt-0.5 flex items-center gap-1 text-sm text-ink-500">
-                          <MapPin className="h-3.5 w-3.5" /> {ev.loc}
-                        </p>
-                      </div>
-                    </motion.li>
-                  );
-                })}
-              </ol>
-            ) : (
-              <p className="mt-3 text-sm italic text-ink-400">No tracking events recorded yet.</p>
-            )}
+            ))}
           </div>
         </div>
       </div>
 
-      <div className="no-print mt-6 flex flex-wrap justify-end gap-3">
-        <button type="button" onClick={() => window.print()} className="btn border border-ink-200 bg-white text-ink-900 hover:border-ink-900">
-          <Printer className="h-4 w-4" /> Print receipt
-        </button>
-        <button type="button" onClick={downloadPdf} disabled={busy} className="btn-primary">
-          {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
-          {busy ? 'Generating...' : 'Download PDF'}
-        </button>
+      {/* Map */}
+      {s.origin && s.destination && (
+        <div>
+          <p className="mb-3 flex items-center gap-2 text-sm font-semibold text-ink-700">
+            <span className="relative flex h-2.5 w-2.5">
+              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-signal-500 opacity-75" />
+              <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-signal-500" />
+            </span>
+            Live shipment route
+          </p>
+          <ShipmentMap shipment={s} />
+        </div>
+      )}
+
+      {/* Invoice, directly below the map */}
+      <div>
+        <div className="mb-4 flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <p className="flex items-center gap-2 text-sm font-semibold uppercase tracking-[0.15em] text-signal-600">
+              <FileText className="h-4 w-4" /> Shipment invoice
+            </p>
+            <p className="mt-1 text-sm text-ink-500">Sender and receiver details, shipment information and a QR code to track this package.</p>
+          </div>
+          <InvoiceActions s={s} target={invoiceRef} />
+        </div>
+        <Invoice ref={invoiceRef} s={s} />
       </div>
     </motion.div>
   );
