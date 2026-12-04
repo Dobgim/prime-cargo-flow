@@ -9,6 +9,9 @@ import { CountUp, Reveal, Stagger, StaggerItem } from '../components/motion';
 import { FEATURES, SERVICES, STATS, TESTIMONIALS, WHY } from '../data/content';
 import { HolidaySection } from '../components/festive/HolidaySection';
 import { FESTIVE } from '../components/festive/season';
+import { NewsCard } from '../components/NewsCard';
+import { Solutions } from '../components/Solutions';
+import { NEWS } from '../data/news';
 
 const HERO_SLIDES = [
   { src: '/images/port-aerial.jpg', label: 'Port operations' },
@@ -394,6 +397,39 @@ function Testimonials() {
   );
 }
 
+function LatestNews() {
+  return (
+    <section className="bg-sand-50 py-24 sm:py-28">
+      <div className="container-x">
+        <div className="flex flex-col justify-between gap-6 md:flex-row md:items-end">
+          <SectionHeading
+            align="left"
+            eyebrow="News & updates"
+            title={
+              <>
+                Latest from <span className="text-signal-500">Prime Cargo Flow</span>
+              </>
+            }
+            text="Christmas shipping advice, company news and new tracking features."
+          />
+          <Reveal>
+            <Link to="/news" className="btn-dark">
+              All news <ArrowRight className="h-4 w-4" />
+            </Link>
+          </Reveal>
+        </div>
+        <Stagger className="mt-12 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+          {NEWS.slice(0, 3).map((a) => (
+            <StaggerItem key={a.slug} className="h-full">
+              <NewsCard a={a} />
+            </StaggerItem>
+          ))}
+        </Stagger>
+      </div>
+    </section>
+  );
+}
+
 export function CtaBanner() {
   return (
     <section className="bg-sand-50 py-20">
@@ -428,9 +464,11 @@ export default function Home() {
       <FeatureMarquee />
       {FESTIVE && <HolidaySection />}
       <WhyUs />
+      <Solutions />
       <ServicesShowcase />
       <TrackingBand />
       <Testimonials />
+      <LatestNews />
       <CtaBanner />
     </>
   );

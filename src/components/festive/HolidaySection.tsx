@@ -3,7 +3,6 @@ import { ArrowRight, Gift as GiftIcon, PackageSearch } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { Reveal } from '../motion';
-import { ChristmasTree, Gift } from './Decorations';
 
 function nextChristmas(now = new Date()) {
   const y = now.getMonth() === 11 && now.getDate() > 25 ? now.getFullYear() + 1 : now.getFullYear();
@@ -89,20 +88,37 @@ export function HolidaySection() {
           </Reveal>
         </div>
 
-        <div className="relative mx-auto w-full max-w-sm">
-          <ChristmasTree className="w-full" />
+        <div className="relative mx-auto w-full max-w-md pb-10 pl-6 sm:pl-10">
           <motion.div
-            className="absolute bottom-0 left-0 flex w-full items-end justify-center gap-1"
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
+            initial={{ opacity: 0, y: 40, rotate: 3 }}
+            whileInView={{ opacity: 1, y: 0, rotate: 2 }}
             viewport={{ once: true }}
-            transition={{ delay: 1.6 }}
+            transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1] }}
+            className="relative overflow-hidden rounded-[2rem] border-8 border-white/90 shadow-2xl shadow-black/40"
           >
-            <Gift color="#d7263d" ribbon="#f5c451" className="h-14 w-14" />
-            <Gift color="#38bdf8" ribbon="#ffffff" className="mb-0 h-10 w-10" />
-            <div className="w-16" />
-            <Gift color="#f5c451" ribbon="#d7263d" className="h-12 w-12" />
-            <Gift color="#1f9d5c" ribbon="#ffffff" className="h-16 w-16" />
+            <img src="/images/xmas-tree.jpg" alt="Decorated Christmas tree with red and gold ornaments" className="aspect-[3/4] w-full object-cover" />
+            <div className="absolute inset-0 bg-linear-to-t from-ink-950/50 to-transparent" />
+            <span className="absolute bottom-4 left-4 rounded-full bg-white/90 px-3 py-1 text-xs font-semibold text-holly-800">Merry Christmas</span>
+          </motion.div>
+
+          <motion.div
+            initial={{ opacity: 0, x: -40, rotate: -10 }}
+            whileInView={{ opacity: 1, x: 0, rotate: -6 }}
+            viewport={{ once: true }}
+            transition={{ delay: 0.35, duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
+            className="animate-float absolute -left-2 bottom-0 w-44 overflow-hidden rounded-2xl border-[6px] border-white shadow-2xl sm:w-56"
+          >
+            <img src="/images/xmas-gifts.jpg" alt="Christmas gifts wrapped in red and white paper" className="aspect-[4/3] w-full object-cover" />
+          </motion.div>
+
+          <motion.div
+            initial={{ opacity: 0, scale: 0.6 }}
+            whileInView={{ opacity: 1, scale: 1 }}
+            viewport={{ once: true }}
+            transition={{ delay: 0.6, type: 'spring', stiffness: 160, damping: 14 }}
+            className="absolute -right-3 top-8 h-28 w-28 overflow-hidden rounded-full border-[5px] border-gold-400 shadow-xl sm:h-32 sm:w-32"
+          >
+            <img src="/images/xmas-ornaments.jpg" alt="Glowing Christmas tree ornaments" className="h-full w-full object-cover" />
           </motion.div>
         </div>
       </div>

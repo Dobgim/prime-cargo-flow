@@ -2,7 +2,6 @@ import { motion } from 'framer-motion';
 import { ChevronRight } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
-import { ChristmasTree } from './festive/Decorations';
 import { FESTIVE } from './festive/season';
 
 /** Shared banner for inner pages: photo background with slow zoom and route lines. */
@@ -35,9 +34,15 @@ export function PageHero({
       <RouteLines />
 
       {FESTIVE && (
-        <div className="pointer-events-none absolute bottom-0 right-[4%] hidden w-56 opacity-90 lg:block xl:w-64">
-          <ChristmasTree className="w-full" />
-        </div>
+        <motion.div
+          initial={{ opacity: 0, y: 30, rotate: 6 }}
+          animate={{ opacity: 1, y: 0, rotate: 3 }}
+          transition={{ delay: 0.5, duration: 0.9 }}
+          className="pointer-events-none absolute bottom-10 right-[5%] hidden w-52 overflow-hidden rounded-3xl border-[6px] border-white/90 shadow-2xl lg:block xl:w-60"
+        >
+          <img src="/images/xmas-gift-hand.jpg" alt="" aria-hidden className="aspect-[4/5] w-full object-cover" />
+          <span className="absolute bottom-3 left-3 rounded-full bg-berry-500 px-3 py-1 text-xs font-semibold text-white">Happy holidays</span>
+        </motion.div>
       )}
 
       <div className="container-x relative">

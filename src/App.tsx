@@ -8,6 +8,8 @@ const Services = lazy(() => import('./pages/Services'));
 const Contact = lazy(() => import('./pages/Contact'));
 const Track = lazy(() => import('./pages/Track'));
 const Admin = lazy(() => import('./pages/Admin'));
+const News = lazy(() => import('./pages/News'));
+const NewsArticle = lazy(() => import('./pages/News').then((m) => ({ default: m.NewsArticlePage })));
 
 const TITLES: Record<string, string> = {
   '/': 'Prime Cargo Flow – Your Trusted Global Cargo Partner',
@@ -15,13 +17,14 @@ const TITLES: Record<string, string> = {
   '/services': 'Our Services – Prime Cargo Flow',
   '/contact': 'Contact Us – Prime Cargo Flow',
   '/track': 'Track Your Shipment – Prime Cargo Flow',
+  '/news': 'News & Updates – Prime Cargo Flow',
   '/admin': 'Admin Portal – Prime Cargo Flow',
 };
 
 function TitleSync() {
   const { pathname } = useLocation();
   useEffect(() => {
-    document.title = TITLES[pathname] ?? TITLES['/'];
+    document.title = TITLES[pathname] ?? (pathname.startsWith('/news/') ? TITLES['/news'] : TITLES['/']);
   }, [pathname]);
   return null;
 }
@@ -62,6 +65,8 @@ export function App() {
             <Route path="services" element={<Services />} />
             <Route path="contact" element={<Contact />} />
             <Route path="track" element={<Track />} />
+            <Route path="news" element={<News />} />
+            <Route path="news/:slug" element={<NewsArticle />} />
             <Route path="*" element={<NotFound />} />
           </Route>
           <Route path="admin" element={<Admin />} />
