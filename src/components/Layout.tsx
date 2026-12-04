@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { Outlet, useLocation } from 'react-router';
 import { Footer } from './Footer';
 import { Navbar } from './Navbar';
+import { HolidayWelcome } from './festive/HolidayWelcome';
 import { Snowfall } from './festive/Snowfall';
 import { FESTIVE } from './festive/season';
 
@@ -97,6 +98,7 @@ export function Layout() {
       </motion.main>
       <Footer />
       <BackToTop />
+      {FESTIVE && <HolidayWelcome />}
     </>
   );
 }
