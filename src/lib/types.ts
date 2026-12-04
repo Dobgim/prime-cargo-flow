@@ -15,6 +15,14 @@ export interface TrackingEvent {
   loc: string;
 }
 
+export interface InvoicePayment {
+  id: string;
+  date: string;
+  amount: number;
+  method: string;
+  note: string;
+}
+
 /** Package position on its route (see lib/movement.ts). */
 export interface Movement {
   /** Kilometres covered when `since` was set (or in total, when not moving). */
@@ -45,6 +53,8 @@ export interface Shipment {
   deliveryTime: string;
   pieceType: string;
   description: string;
+  invoiceTotal: number;
+  payments: InvoicePayment[];
   events: TrackingEvent[];
   movement?: Movement;
 }
@@ -69,5 +79,7 @@ export const emptyShipment = (): Shipment => ({
   deliveryTime: '',
   pieceType: '',
   description: '',
+  invoiceTotal: 0,
+  payments: [],
   events: [],
 });

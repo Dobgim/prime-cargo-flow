@@ -232,7 +232,7 @@ function Receipt({ s }: { s: Shipment }) {
             <p className="flex items-center gap-2 text-sm font-semibold uppercase tracking-[0.15em] text-signal-600">
               <FileText className="h-4 w-4" /> Shipment invoice
             </p>
-            <p className="mt-1 text-sm text-ink-500">Sender and receiver details, shipment information and a QR code to track this package.</p>
+            <p className="mt-1 text-sm text-ink-500">Shipment details, invoice total, payments received and the remaining balance.</p>
           </div>
           <InvoiceActions s={s} target={invoiceRef} />
         </div>

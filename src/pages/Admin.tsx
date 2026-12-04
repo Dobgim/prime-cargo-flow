@@ -28,7 +28,7 @@ import { nextMovement } from '../lib/movement';
 import { STATUS_LABEL, statusClasses } from '../lib/status';
 import { StringLights } from '../components/festive/Decorations';
 import { FESTIVE } from '../components/festive/season';
-import { emptyShipment, STATUSES, type Shipment, type TrackingEvent } from '../lib/types';
+import { emptyShipment, STATUSES, type InvoicePayment, type Shipment, type TrackingEvent } from '../lib/types';
 
 // ---------------- Toasts ----------------
 type ToastKind = 'success' | 'error' | 'info' | 'warning';
@@ -572,6 +572,8 @@ function ShipmentForm({
   const set = <K extends keyof Shipment>(k: K, v: Shipment[K]) => setS((p) => ({ ...p, [k]: v }));
   const setEvent = (i: number, k: keyof TrackingEvent, v: string) =>
     setS((p) => ({ ...p, events: p.events.map((e, n) => (n === i ? { ...e, [k]: v } : e)) }));
+  const setPayment = (i: number, k: keyof InvoicePayment, v: string | number) =>
+    setS((p) => ({ ...p, payments: p.payments.map((payment, n) => (n === i ? { ...payment, [k]: v } : payment)) }));
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -663,6 +665,78 @@ function ShipmentForm({
             <span className="label !text-ink-300">Package description</span>
             <textarea value={s.description} onChange={(e) => set('description', e.target.value)} rows={3} placeholder="Describe the package contents..." className="field-dark resize-y" />
           </label>
+
+          <div className="rounded-2xl border border-white/10 bg-ink-950/50 p-5 sm:col-span-2">
+            <div className="flex flex-wrap items-end justify-between gap-4">
+              <div>
+                <h4 className="text-sm font-semibold text-signal-400">Invoice &amp; client payments</h4>
+                <p className="mt-1 text-xs text-ink-400">Set the invoice total and record payments received. The client can view this on their invoice.</p>
+              </div>
+              <label className="block w-full sm:w-56">
+                <span className="label !text-ink-300">Invoice total (USD)</span>
+                <input
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  value={s.invoiceTotal}
+                  onChange={(e) => set('invoiceTotal', Number(e.target.value))}
+                  className="field-dark"
+                />
+              </label>
+            </div>
+            <div className="mt-5 flex items-center justify-between">
+              <span className="text-sm font-semibold text-ink-200">Payments received</span>
+              <button
+                type="button"
+                onClick={() =>
+                  setS((p) => ({
+                    ...p,
+                    payments: [
+                      ...p.payments,
+                      { id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`, date: new Date().toISOString().slice(0, 10), amount: 0, method: '', note: '' },
+                    ],
+                  }))
+                }
+                className="btn !px-3 !py-1.5 border border-signal-500/50 text-xs text-signal-400 hover:bg-signal-500/10"
+              >
+                <Plus className="h-3.5 w-3.5" /> Add payment
+              </button>
+            </div>
+            {s.payments.length === 0 ? (
+              <p className="mt-3 text-xs text-ink-400">No payments have been recorded.</p>
+            ) : (
+              <div className="mt-3 space-y-3">
+                {s.payments.map((payment, i) => (
+                  <div key={payment.id} className="relative grid gap-3 rounded-xl border border-white/10 bg-ink-900 p-3 pr-12 sm:grid-cols-2 lg:grid-cols-4">
+                    <label className="block">
+                      <span className="label !text-ink-300">Date</span>
+                      <input type="date" required value={payment.date} onChange={(e) => setPayment(i, 'date', e.target.value)} className="field-dark" />
+                    </label>
+                    <label className="block">
+                      <span className="label !text-ink-300">Amount (USD)</span>
+                      <input type="number" required min="0.01" step="0.01" value={payment.amount} onChange={(e) => setPayment(i, 'amount', Number(e.target.value))} className="field-dark" />
+                    </label>
+                    <label className="block">
+                      <span className="label !text-ink-300">Payment method</span>
+                      <input value={payment.method} onChange={(e) => setPayment(i, 'method', e.target.value)} placeholder="Cash, bank transfer..." className="field-dark" />
+                    </label>
+                    <label className="block">
+                      <span className="label !text-ink-300">Note / reference</span>
+                      <input value={payment.note} onChange={(e) => setPayment(i, 'note', e.target.value)} placeholder="Optional" className="field-dark" />
+                    </label>
+                    <button
+                      type="button"
+                      aria-label="Remove payment"
+                      onClick={() => setS((p) => ({ ...p, payments: p.payments.filter((_, n) => n !== i) }))}
+                      className="absolute right-2 top-2 grid h-8 w-8 place-items-center rounded-lg text-red-400 hover:bg-red-500/10"
+                    >
+                      <X className="h-4 w-4" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
 
           <div className="rounded-2xl border border-white/10 bg-ink-950/50 p-5 sm:col-span-2">
             <div className="flex items-center justify-between">

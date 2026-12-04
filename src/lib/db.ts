@@ -1,6 +1,6 @@
 import { createClient } from '@supabase/supabase-js';
 import { SUPABASE_ANON_KEY, SUPABASE_URL } from './config';
-import type { Movement, Shipment, TrackingEvent } from './types';
+import type { InvoicePayment, Movement, Shipment, TrackingEvent } from './types';
 
 export const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
@@ -33,15 +33,25 @@ interface ShipmentRow {
 // The package position is kept as one hidden entry in the `events` JSON array,
 // so no database change is needed. It never reaches the timeline or the editor.
 const MOVEMENT_KEY = '__movement';
+const INVOICE_KEY = '__invoice';
 
-function splitEvents(raw: unknown[] | null): { events: TrackingEvent[]; movement?: Movement } {
+function splitEvents(raw: unknown[] | null): { events: TrackingEvent[]; movement?: Movement; invoiceTotal: number; payments: InvoicePayment[] } {
   const events: TrackingEvent[] = [];
   let movement: Movement | undefined;
+  let invoiceTotal = 0;
+  let payments: InvoicePayment[] = [];
   for (const e of Array.isArray(raw) ? raw : []) {
-    if (e && typeof e === 'object' && MOVEMENT_KEY in e) movement = (e as Record<string, Movement>)[MOVEMENT_KEY];
-    else events.push(e as TrackingEvent);
+    if (e && typeof e === 'object' && MOVEMENT_KEY in e) {
+      movement = (e as Record<string, Movement>)[MOVEMENT_KEY];
+    } else if (e && typeof e === 'object' && INVOICE_KEY in e) {
+      const invoice = (e as Record<string, { total?: number; payments?: InvoicePayment[] }>)[INVOICE_KEY];
+      invoiceTotal = Number.isFinite(invoice?.total) ? Math.max(0, invoice.total ?? 0) : 0;
+      payments = Array.isArray(invoice?.payments) ? invoice.payments : [];
+    } else {
+      events.push(e as TrackingEvent);
+    }
   }
-  return { events, movement };
+  return { events, movement, invoiceTotal, payments };
 }
 
 function toRow(s: Shipment): ShipmentRow {
@@ -65,12 +75,16 @@ function toRow(s: Shipment): ShipmentRow {
     delivery_time: s.deliveryTime || '',
     piece_type: s.pieceType || '',
     description: s.description || '',
-    events: [...(s.events || []), ...(s.movement ? [{ [MOVEMENT_KEY]: s.movement }] : [])],
+    events: [
+      ...(s.events || []),
+      ...(s.movement ? [{ [MOVEMENT_KEY]: s.movement }] : []),
+      { [INVOICE_KEY]: { total: s.invoiceTotal ?? 0, payments: s.payments ?? [] } },
+    ],
   };
 }
 
 function fromRow(r: ShipmentRow): Shipment {
-  const { events, movement } = splitEvents(r.events);
+  const { events, movement, invoiceTotal, payments } = splitEvents(r.events);
   return {
     id: r.id,
     service: r.service ?? '',
@@ -91,6 +105,8 @@ function fromRow(r: ShipmentRow): Shipment {
     deliveryTime: r.delivery_time ?? '',
     pieceType: r.piece_type ?? '',
     description: r.description ?? '',
+    invoiceTotal,
+    payments,
     events,
     movement,
   };
@@ -98,7 +114,15 @@ function fromRow(r: ShipmentRow): Shipment {
 
 function readCache(): Shipment[] {
   try {
-    return JSON.parse(localStorage.getItem(CACHE_KEY) || '[]') as Shipment[];
+    const cached = JSON.parse(localStorage.getItem(CACHE_KEY) || '[]') as Shipment[];
+    return Array.isArray(cached)
+      ? cached.map((shipment) => ({
+          ...shipment,
+          invoiceTotal: Number.isFinite(shipment.invoiceTotal) ? shipment.invoiceTotal : 0,
+          payments: Array.isArray(shipment.payments) ? shipment.payments : [],
+          events: Array.isArray(shipment.events) ? shipment.events : [],
+        }))
+      : [];
   } catch {
     return [];
   }

@@ -22,6 +22,8 @@ function fmtDate(v: string) {
   return Number.isNaN(d.getTime()) ? v : d.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
 }
 
+const money = (amount: number) => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(amount);
+
 function useQr(text: string) {
   const [src, setSrc] = useState('');
   useEffect(() => {
@@ -37,6 +39,8 @@ export const Invoice = forwardRef<HTMLDivElement, { s: Shipment }>(function Invo
   const qr = useQr(trackingLink(s.id));
   const [bg, fg] = STATUS_HEX[s.status] ?? STATUS_HEX.PENDING;
   const invoiceNo = `INV-${s.id.replace(/^PC-/, '')}`;
+  const paid = s.payments.reduce((sum, payment) => sum + payment.amount, 0);
+  const balance = Math.max(0, s.invoiceTotal - paid);
 
   const party = (title: string, name: string, phone: string, email: string, address: string) => (
     <div className="rounded-xl border border-[#e4e8ef] p-5">
@@ -84,11 +88,14 @@ export const Invoice = forwardRef<HTMLDivElement, { s: Shipment }>(function Invo
           </div>
         </div>
         <div className="flex items-center gap-4">
-          <div className="text-right">
-            <p className="font-display text-2xl font-bold text-white">INVOICE</p>
-            <p className="mt-1 text-xs text-[#98a3b8]">Invoice no.</p>
-            <p className="font-mono text-sm font-semibold text-white">{invoiceNo}</p>
-            <p className="mt-1 text-xs text-[#98a3b8]">Issued {fmtDate(s.shipDate || new Date().toISOString().slice(0, 10))}</p>
+          <div className="flex items-center gap-3">
+            <div className="text-right">
+              <p className="font-display text-2xl font-bold text-white">INVOICE</p>
+              <p className="mt-1 text-xs text-[#98a3b8]">Invoice no.</p>
+              <p className="font-mono text-sm font-semibold text-white">{invoiceNo}</p>
+              <p className="mt-1 text-xs text-[#98a3b8]">Issued {fmtDate(s.shipDate || new Date().toISOString().slice(0, 10))}</p>
+            </div>
+            <img src="/stamp.png" alt="Prime Cargo Flow company stamp" className="h-20 w-20 shrink-0" />
           </div>
           <div className="rounded-xl bg-white p-2 text-center">
             {qr ? <img src={qr} alt={`QR code to track shipment ${s.id}`} className="h-24 w-24" /> : <div className="h-24 w-24" />}
@@ -110,7 +117,7 @@ export const Invoice = forwardRef<HTMLDivElement, { s: Shipment }>(function Invo
       <div className="space-y-8 px-6 py-8 sm:px-10">
         {/* Parties */}
         <div className="grid gap-5 md:grid-cols-2">
-          {party('Sender (from)', s.shipperName, s.shipperPhone, s.shipperEmail, s.shipperAddress)}
+          {party('Bill to / customer', s.shipperName, s.shipperPhone, s.shipperEmail, s.shipperAddress)}
           {party('Receiver (to)', s.receiverName, s.receiverPhone, s.receiverEmail, s.receiverAddress)}
         </div>
 
@@ -129,6 +136,64 @@ export const Invoice = forwardRef<HTMLDivElement, { s: Shipment }>(function Invo
               </tbody>
             </table>
           </div>
+        </div>
+
+        {/* Charges and payment history */}
+        <div>
+          <h3 className="text-sm font-bold uppercase tracking-[0.15em] text-[#45536f]">Charges &amp; payments</h3>
+          <div className="mt-3 overflow-hidden rounded-xl border border-[#e4e8ef]">
+            <table className="w-full text-left text-sm">
+              <thead className="bg-[#0c1322] text-xs uppercase tracking-wider text-white">
+                <tr>
+                  <th className="px-4 py-3 font-semibold">Description</th>
+                  <th className="px-4 py-3 text-right font-semibold">Amount (USD)</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr className="border-t border-[#e4e8ef]">
+                  <td className="px-4 py-3 text-[#1c2740]">{s.service || 'Shipment services'} — {s.origin || '--'} to {s.destination || '--'}</td>
+                  <td className="px-4 py-3 text-right font-semibold text-[#0c1322]">{money(s.invoiceTotal)}</td>
+                </tr>
+                <tr className="border-t border-[#e4e8ef] bg-[#faf8f4]">
+                  <th className="px-4 py-3 text-left font-semibold text-[#45536f]">Invoice total</th>
+                  <td className="px-4 py-3 text-right font-bold text-[#0c1322]">{money(s.invoiceTotal)}</td>
+                </tr>
+                <tr className="border-t border-[#e4e8ef]">
+                  <th className="px-4 py-3 text-left font-semibold text-[#45536f]">Total paid</th>
+                  <td className="px-4 py-3 text-right font-semibold text-[#15803d]">{money(paid)}</td>
+                </tr>
+                <tr className="border-t border-[#e4e8ef] bg-[#faf8f4]">
+                  <th className="px-4 py-3 text-left font-semibold text-[#45536f]">Balance due</th>
+                  <td className="px-4 py-3 text-right text-base font-bold text-[#0c1322]">{money(balance)}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <h4 className="mt-5 text-xs font-bold uppercase tracking-[0.15em] text-[#45536f]">Payment history</h4>
+          {s.payments.length ? (
+            <div className="mt-2 overflow-hidden rounded-xl border border-[#e4e8ef]">
+              <table className="w-full text-left text-sm">
+                <thead className="bg-[#faf8f4] text-xs uppercase tracking-wider text-[#45536f]">
+                  <tr>
+                    <th className="px-4 py-3 font-semibold">Date</th>
+                    <th className="px-4 py-3 font-semibold">Method / reference</th>
+                    <th className="px-4 py-3 text-right font-semibold">Amount</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {s.payments.map((payment) => (
+                    <tr key={payment.id} className="border-t border-[#e4e8ef]">
+                      <td className="px-4 py-3 text-[#45536f]">{fmtDate(payment.date)}</td>
+                      <td className="px-4 py-3 text-[#1c2740]">{[payment.method, payment.note].filter(Boolean).join(' · ') || '--'}</td>
+                      <td className="px-4 py-3 text-right font-semibold text-[#15803d]">{money(payment.amount)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <p className="mt-2 text-sm italic text-[#98a3b8]">No payments have been recorded.</p>
+          )}
         </div>
 
         {s.description && (
