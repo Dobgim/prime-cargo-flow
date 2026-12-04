@@ -2,7 +2,6 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { AlertCircle, ArrowRight, CalendarClock, Loader2, MapPin, PackageSearch } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router';
-import { getShipment } from '../lib/db';
 import { STATUS_LABEL, statusClasses } from '../lib/status';
 import type { Shipment } from '../lib/types';
 
@@ -21,7 +20,7 @@ export function QuickTrack() {
     const id = value.trim().toUpperCase();
     if (!id) return;
     setState({ kind: 'loading' });
-    const [s] = await Promise.all([getShipment(id).catch(() => null), new Promise((r) => setTimeout(r, 500))]);
+    const [s] = await Promise.all([import('../lib/db').then((m) => m.getShipment(id)).catch(() => null), new Promise((r) => setTimeout(r, 500))]);
     setState(s ? { kind: 'found', s } : { kind: 'error', msg: `No shipment found for "${id}". Please check the ID and try again.` });
   }
 
