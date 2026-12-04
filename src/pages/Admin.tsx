@@ -2,6 +2,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import {
   AlertTriangle,
   ArrowLeft,
+  BellRing,
   BarChart3,
   CheckCircle2,
   Eye,
@@ -22,8 +23,11 @@ import {
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { Link } from 'react-router';
 import { deleteShipment, generateTrackingId, getAllShipments, getShipment, hasAdminSession, loginAdmin, logoutAdmin, saveShipment } from '../lib/db';
-import { notifyShipmentCreated, notifyShipmentUpdated, type EmailResult, type FieldChange } from '../lib/email';
+import { notifyShipmentCreated, notifyShipmentUpdated, sendReceiverReminder, type EmailResult, type FieldChange } from '../lib/email';
+import { nextMovement } from '../lib/movement';
 import { STATUS_LABEL, statusClasses } from '../lib/status';
+import { StringLights } from '../components/festive/Decorations';
+import { FESTIVE } from '../components/festive/season';
 import { emptyShipment, STATUSES, type Shipment, type TrackingEvent } from '../lib/types';
 
 // ---------------- Toasts ----------------
@@ -212,6 +216,19 @@ function Dashboard({ toast, onLogout }: { toast: (k: ToastKind, m: string) => vo
     refresh();
   }
 
+  const [reminding, setReminding] = useState<string | null>(null);
+  async function remind(s: Shipment) {
+    if (!s.receiverEmail.trim()) {
+      toast('warning', `Shipment ${s.id} has no receiver email. Add one with Edit first.`);
+      return;
+    }
+    setReminding(s.id);
+    const r = await sendReceiverReminder(s);
+    setReminding(null);
+    if (r.success) toast('success', `Reminder email sent to ${r.email}.`);
+    else toast('error', `Reminder failed for ${r.email} (${r.reason || 'unknown error'}).`);
+  }
+
   function reportEmails(results: EmailResult[], label: string) {
     const sent = results.filter((r) => r.success);
     const failed = results.filter((r) => !r.success);
@@ -229,6 +246,8 @@ function Dashboard({ toast, onLogout }: { toast: (k: ToastKind, m: string) => vo
       }
     }
     const old = isNew ? null : await getShipment(shipment.id).catch(() => null);
+    // Record where the package is: keeps moving, freezes on hold, resumes from the same spot.
+    shipment = { ...shipment, movement: nextMovement(old, shipment) };
 
     try {
       await saveShipment(shipment);
@@ -362,6 +381,7 @@ function Dashboard({ toast, onLogout }: { toast: (k: ToastKind, m: string) => vo
             <span className="hidden text-ink-300 sm:inline">Admin</span>
             <span className="grid h-9 w-9 place-items-center rounded-full bg-signal-500 font-bold text-white">A</span>
           </div>
+          {FESTIVE && <StringLights className="absolute inset-x-0 -bottom-6" />}
         </header>
 
         <div className="space-y-8 p-5 sm:p-8">
@@ -394,7 +414,15 @@ function Dashboard({ toast, onLogout }: { toast: (k: ToastKind, m: string) => vo
             </button>
           </div>
 
-          <ShipmentTable rows={tab === 'dashboard' ? list.slice(0, 5) : list} full={tab === 'shipments'} loading={loading} onEdit={openEdit} onDelete={remove} />
+          <ShipmentTable
+            rows={tab === 'dashboard' ? list.slice(0, 5) : list}
+            full={tab === 'shipments'}
+            loading={loading}
+            reminding={reminding}
+            onEdit={openEdit}
+            onDelete={remove}
+            onRemind={remind}
+          />
         </div>
       </main>
 
@@ -409,19 +437,23 @@ function ShipmentTable({
   rows,
   full,
   loading,
+  reminding,
   onEdit,
   onDelete,
+  onRemind,
 }: {
   rows: Shipment[];
   full: boolean;
   loading: boolean;
+  reminding: string | null;
   onEdit: (id: string) => void;
   onDelete: (id: string) => void;
+  onRemind: (s: Shipment) => void;
 }) {
   return (
     <div className="overflow-hidden rounded-2xl border border-white/10 bg-ink-900">
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[640px] text-left text-sm">
+        <table className="w-full min-w-[720px] text-left text-sm">
           <thead className="border-b border-white/10 text-xs uppercase tracking-wider text-ink-400">
             <tr>
               <th className="px-5 py-4 font-semibold">Tracking ID</th>
@@ -465,6 +497,18 @@ function ShipmentTable({
                   </td>
                   <td className="px-5 py-4">
                     <div className="flex justify-end gap-1">
+                      <button
+                        type="button"
+                        onClick={() => onRemind(s)}
+                        disabled={reminding === s.id}
+                        title={s.receiverEmail ? `Send reminder email to ${s.receiverEmail}` : 'No receiver email on this shipment'}
+                        className={`mr-1 inline-flex h-9 items-center gap-1.5 rounded-lg px-3 text-xs font-semibold transition ${
+                          s.receiverEmail ? 'bg-signal-500/15 text-signal-400 hover:bg-signal-500 hover:text-white' : 'cursor-not-allowed bg-white/5 text-ink-500'
+                        }`}
+                      >
+                        {reminding === s.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <BellRing className="h-4 w-4" />}
+                        <span className="hidden xl:inline">Send reminder</span>
+                      </button>
                       <IconBtn label="Edit" onClick={() => onEdit(s.id)}>
                         <Pencil className="h-4 w-4" />
                       </IconBtn>
@@ -595,6 +639,10 @@ function ShipmentForm({
                 </option>
               ))}
             </select>
+            <span className="mt-1.5 block text-xs text-ink-400">
+              In Transit / Out for Delivery moves the package on the live map at the real speed of the shipment type. On Hold stops it where it is; switching back
+              continues from that spot.
+            </span>
           </label>
           {input('shipDate', 'Ship date *', { type: 'date', required: true })}
           {input('eta', 'Expected delivery date', { type: 'date' })}

@@ -4,6 +4,8 @@ import { useEffect, useState } from 'react';
 import { Outlet, useLocation } from 'react-router';
 import { Footer } from './Footer';
 import { Navbar } from './Navbar';
+import { Snowfall } from './festive/Snowfall';
+import { FESTIVE } from './festive/season';
 
 function ScrollProgress() {
   const { scrollYProgress } = useScroll();
@@ -88,6 +90,7 @@ export function Layout() {
     <>
       <Intro />
       <ScrollProgress />
+      {FESTIVE && <Snowfall />}
       <Navbar />
       <motion.main key={location.pathname} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.4 }}>
         <Outlet />

@@ -14,7 +14,7 @@ export default function Track() {
   const [params, setParams] = useSearchParams();
   const [input, setInput] = useState(params.get('id') ?? '');
   const [view, setView] = useState<View>({ kind: 'idle' });
-  const [liveStatus, setLiveStatus] = useState('PENDING');
+  const [live, setLive] = useState<Shipment | null>(null);
   const resultRef = useRef<HTMLDivElement>(null);
 
   const lookup = useCallback(async (raw: string) => {
@@ -26,7 +26,7 @@ export default function Track() {
       setView({ kind: 'notfound', id });
       return;
     }
-    setLiveStatus(s.status);
+    setLive(s);
     setView({ kind: 'found', s });
     setTimeout(() => resultRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 250);
   }, []);
@@ -43,7 +43,7 @@ export default function Track() {
     if (!foundId) return;
     const t = setInterval(async () => {
       const fresh = await getShipment(foundId).catch(() => null);
-      if (fresh) setLiveStatus(fresh.status);
+      if (fresh) setLive(fresh);
     }, 4000);
     return () => clearInterval(t);
   }, [foundId]);
@@ -127,7 +127,7 @@ export default function Track() {
                 </div>
               </motion.div>
             )}
-            {view.kind === 'found' && <Receipt key={view.s.id} s={view.s} liveStatus={liveStatus} />}
+            {view.kind === 'found' && <Receipt key={view.s.id} s={live && live.id === view.s.id ? live : view.s} />}
           </AnimatePresence>
         </div>
       </section>
@@ -173,7 +173,8 @@ function Info({ l, v, accent }: { l: string; v: string; accent?: boolean }) {
   );
 }
 
-function Receipt({ s, liveStatus }: { s: Shipment; liveStatus: string }) {
+function Receipt({ s }: { s: Shipment }) {
+  const liveStatus = s.status;
   const printRef = useRef<HTMLDivElement>(null);
   const [busy, setBusy] = useState(false);
   const pct = STATUS_PCT[liveStatus] ?? 0;
@@ -313,7 +314,7 @@ function Receipt({ s, liveStatus }: { s: Shipment; liveStatus: string }) {
               </span>
               Live shipment route
             </p>
-            {s.origin && s.destination && <ShipmentMap shipment={s} liveStatus={liveStatus} />}
+            {s.origin && s.destination && <ShipmentMap shipment={s} />}
           </div>
 
           {/* Timeline */}

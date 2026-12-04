@@ -32,15 +32,6 @@ export function statusClasses(status: string, dark = false): string {
   return pair[dark ? 1 : 0];
 }
 
-/** Real-world cruising speed (km/h) by transport mode. */
-export function modeSpeedKmh(service: string): number {
-  const t = (service || '').toLowerCase();
-  if (/air|flight|plane|express/.test(t)) return 800;
-  if (/sea|ocean|ship|vessel|marine/.test(t)) return 35;
-  if (/rail|train/.test(t)) return 60;
-  return 65;
-}
-
 export function haversineKm(a: [number, number], b: [number, number]): number {
   const R = 6371;
   const toRad = (d: number) => (d * Math.PI) / 180;

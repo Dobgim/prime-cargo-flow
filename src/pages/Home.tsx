@@ -7,6 +7,8 @@ import { QuickTrack } from '../components/QuickTrack';
 import { SectionHeading } from '../components/SectionHeading';
 import { CountUp, Reveal, Stagger, StaggerItem } from '../components/motion';
 import { FEATURES, SERVICES, STATS, TESTIMONIALS, WHY } from '../data/content';
+import { HolidaySection } from '../components/festive/HolidaySection';
+import { FESTIVE } from '../components/festive/season';
 
 const HERO_SLIDES = [
   { src: '/images/port-aerial.jpg', label: 'Port operations' },
@@ -83,7 +85,8 @@ function Hero() {
             transition={{ delay: 0.9 }}
             className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-4 py-1.5 text-xs font-medium text-ink-100 backdrop-blur"
           >
-            <span className="h-1.5 w-1.5 rounded-full bg-mint-400" /> Worldwide delivery network
+            <span className={`h-1.5 w-1.5 rounded-full ${FESTIVE ? 'animate-twinkle bg-berry-400' : 'bg-mint-400'}`} />
+            {FESTIVE ? "Season's greetings — holiday shipping is open" : 'Worldwide delivery network'}
           </motion.span>
 
           <h1 className="mt-6 text-5xl font-bold leading-[1.02] text-white sm:text-6xl lg:text-7xl">
@@ -423,6 +426,7 @@ export default function Home() {
     <>
       <Hero />
       <FeatureMarquee />
+      {FESTIVE && <HolidaySection />}
       <WhyUs />
       <ServicesShowcase />
       <TrackingBand />

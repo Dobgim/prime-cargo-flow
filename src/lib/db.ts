@@ -1,6 +1,6 @@
 import { createClient } from '@supabase/supabase-js';
 import { SUPABASE_ANON_KEY, SUPABASE_URL } from './config';
-import type { Shipment } from './types';
+import type { Movement, Shipment, TrackingEvent } from './types';
 
 export const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
@@ -27,7 +27,21 @@ interface ShipmentRow {
   delivery_time: string | null;
   piece_type: string | null;
   description: string | null;
-  events: Shipment['events'] | null;
+  events: unknown[] | null;
+}
+
+// The package position is kept as one hidden entry in the `events` JSON array,
+// so no database change is needed. It never reaches the timeline or the editor.
+const MOVEMENT_KEY = '__movement';
+
+function splitEvents(raw: unknown[] | null): { events: TrackingEvent[]; movement?: Movement } {
+  const events: TrackingEvent[] = [];
+  let movement: Movement | undefined;
+  for (const e of Array.isArray(raw) ? raw : []) {
+    if (e && typeof e === 'object' && MOVEMENT_KEY in e) movement = (e as Record<string, Movement>)[MOVEMENT_KEY];
+    else events.push(e as TrackingEvent);
+  }
+  return { events, movement };
 }
 
 function toRow(s: Shipment): ShipmentRow {
@@ -51,11 +65,12 @@ function toRow(s: Shipment): ShipmentRow {
     delivery_time: s.deliveryTime || '',
     piece_type: s.pieceType || '',
     description: s.description || '',
-    events: s.events || [],
+    events: [...(s.events || []), ...(s.movement ? [{ [MOVEMENT_KEY]: s.movement }] : [])],
   };
 }
 
 function fromRow(r: ShipmentRow): Shipment {
+  const { events, movement } = splitEvents(r.events);
   return {
     id: r.id,
     service: r.service ?? '',
@@ -76,7 +91,8 @@ function fromRow(r: ShipmentRow): Shipment {
     deliveryTime: r.delivery_time ?? '',
     pieceType: r.piece_type ?? '',
     description: r.description ?? '',
-    events: Array.isArray(r.events) ? r.events : [],
+    events,
+    movement,
   };
 }
 

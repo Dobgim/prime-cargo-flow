@@ -2,6 +2,8 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { Menu, PackageSearch, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, NavLink, useLocation } from 'react-router';
+import { SantaHat, StringLights } from './festive/Decorations';
+import { FESTIVE } from './festive/season';
 
 const LINKS = [
   { to: '/', label: 'Home' },
@@ -13,7 +15,10 @@ const LINKS = [
 export function Logo({ light = true }: { light?: boolean }) {
   return (
     <Link to="/" className="group flex items-center gap-3">
-      <img src="/logo.png" alt="Prime Cargo Flow" className="h-11 w-11 rounded-xl object-cover ring-1 ring-white/10 transition group-hover:scale-105" />
+      <span className="relative">
+        <img src="/logo.png" alt="Prime Cargo Flow" className="h-11 w-11 rounded-xl object-cover ring-1 ring-white/10 transition group-hover:scale-105" />
+        {FESTIVE && <SantaHat className="animate-sway absolute -left-3 -top-4 h-7 w-9 origin-bottom-right" />}
+      </span>
       <span className="leading-none">
         <span className={`block font-display text-[17px] font-bold tracking-wide ${light ? 'text-white' : 'text-ink-900'}`}>PRIME CARGO</span>
         <span className="block font-display text-[11px] font-semibold tracking-[0.42em] text-signal-500">FLOW</span>
@@ -82,6 +87,8 @@ export function Navbar() {
           {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
         </button>
       </div>
+
+      {FESTIVE && <StringLights className="absolute inset-x-0 -bottom-6" />}
 
       <AnimatePresence>
         {open && (

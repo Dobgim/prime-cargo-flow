@@ -41,6 +41,15 @@
   --color-mint-500: #14b8a6;
   --color-mint-600: #0d9488;
 
+  --color-holly-400: #3fb877;
+  --color-holly-500: #1f9d5c;
+  --color-holly-600: #17804a;
+  --color-holly-800: #0d4a2c;
+  --color-berry-400: #f0475c;
+  --color-berry-500: #d7263d;
+  --color-gold-300: #ffe08a;
+  --color-gold-400: #f5c451;
+
   --color-sky-400: #38bdf8;
   --color-sky-500: #0ea5e9;
   --color-amber-400: #fbbf24;
@@ -62,6 +71,22 @@
   --animate-float: float 6s ease-in-out infinite;
   --animate-shimmer: shimmer 2.2s linear infinite;
 
+  --animate-twinkle: twinkle 1.6s ease-in-out infinite;
+  --animate-sway: sway 4s ease-in-out infinite;
+  --animate-glow: glow 2.4s ease-in-out infinite;
+
+  @keyframes twinkle {
+    0%, 100% { opacity: 1; filter: brightness(1.2); }
+    50% { opacity: 0.35; filter: brightness(0.7); }
+  }
+  @keyframes sway {
+    0%, 100% { transform: rotate(-3deg); }
+    50% { transform: rotate(3deg); }
+  }
+  @keyframes glow {
+    0%, 100% { filter: drop-shadow(0 0 6px rgba(255, 224, 138, 0.9)); transform: scale(1); }
+    50% { filter: drop-shadow(0 0 16px rgba(255, 224, 138, 1)); transform: scale(1.08); }
+  }
   @keyframes marquee {
     from { transform: translateX(0); }
     to { transform: translateX(-50%); }

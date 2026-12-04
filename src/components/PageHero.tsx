@@ -2,6 +2,8 @@ import { motion } from 'framer-motion';
 import { ChevronRight } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
+import { ChristmasTree } from './festive/Decorations';
+import { FESTIVE } from './festive/season';
 
 /** Shared banner for inner pages: photo background with slow zoom and route lines. */
 export function PageHero({
@@ -31,6 +33,12 @@ export function PageHero({
       <div className="absolute inset-0 -z-10 bg-linear-to-b from-ink-950/80 via-ink-950/75 to-ink-950" />
       <div className="grid-bg absolute inset-0 -z-10 opacity-40" />
       <RouteLines />
+
+      {FESTIVE && (
+        <div className="pointer-events-none absolute bottom-0 right-[4%] hidden w-56 opacity-90 lg:block xl:w-64">
+          <ChristmasTree className="w-full" />
+        </div>
+      )}
 
       <div className="container-x relative">
         <motion.nav

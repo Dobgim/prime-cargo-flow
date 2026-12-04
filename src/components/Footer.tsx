@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 import { CONTACT } from '../lib/config';
 import { SERVICES } from '../data/content';
 import { Logo } from './Navbar';
+import { FESTIVE } from './festive/season';
 
 const QUICK = [
   { to: '/', label: 'Home' },
@@ -80,7 +81,7 @@ export function Footer() {
           <p>
             &copy; {new Date().getFullYear()} <span className="text-white">Prime Cargo Flow</span>. All rights reserved.
           </p>
-          <p>Reliable global shipping, tracked every mile.</p>
+          <p>{FESTIVE ? 'Merry Christmas and a happy, well-delivered New Year.' : 'Reliable global shipping, tracked every mile.'}</p>
         </div>
       </div>
     </footer>

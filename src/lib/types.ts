@@ -15,6 +15,16 @@ export interface TrackingEvent {
   loc: string;
 }
 
+/** Package position on its route (see lib/movement.ts). */
+export interface Movement {
+  /** Kilometres covered when `since` was set (or in total, when not moving). */
+  km: number;
+  /** ISO time it started moving; null when stopped. */
+  since: string | null;
+  /** Speed while moving. */
+  kmh: number;
+}
+
 export interface Shipment {
   id: string;
   service: string;
@@ -36,6 +46,7 @@ export interface Shipment {
   pieceType: string;
   description: string;
   events: TrackingEvent[];
+  movement?: Movement;
 }
 
 export const emptyShipment = (): Shipment => ({

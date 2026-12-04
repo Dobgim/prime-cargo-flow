@@ -161,6 +161,33 @@ export function notifyShipmentUpdated(s: Shipment, changes: FieldChange[]) {
   );
 }
 
+function reminderBody(s: Shipment) {
+  const name = s.receiverName || 'Valued Client';
+  const inner = `
+    <p style="font-size:16px;color:#1c2740;margin:0 0 16px;">Dear <strong>${esc(name)}</strong>,</p>
+    <p style="font-size:15px;color:#1c2740;margin:0 0 22px;">This is a friendly reminder about the shipment on its way to you from <strong>${esc(s.shipperName || 'your sender')}</strong>. Please make sure someone is available to receive it at the delivery address.</p>
+    <div style="background:#fff;border:1px solid #e4e8ef;border-radius:14px;padding:20px 24px;">
+      <table style="width:100%;border-collapse:collapse;font-size:14px;">
+        ${row('Tracking ID', `<strong style="font-family:monospace;">${esc(s.id)}</strong>`)}
+        ${row('From', esc(s.origin || '--'))}
+        ${row('To', esc(s.destination || '--'))}
+        ${row('Delivery address', esc(s.receiverAddress || '--'))}
+        ${row('Expected delivery', esc([s.eta, s.deliveryTime].filter(Boolean).join(' ') || 'TBD'))}
+        ${row('Current status', pill(s.status || 'PENDING', '#fff4ec', '#e5520a'), true)}
+      </table>
+    </div>
+    <p style="font-size:13px;color:#6b7893;margin:18px 0 0;">You can follow your package live on the map at any time with the button below.</p>`;
+  return shell('Delivery Reminder', inner, 'Track Your Shipment', trackingUrl(s.id));
+}
+
+/** Sends a delivery reminder to the shipment's receiver only. */
+export async function sendReceiverReminder(s: Shipment): Promise<EmailResult> {
+  const to = s.receiverEmail.trim();
+  if (!to) return { role: 'Receiver', email: '', success: false, reason: 'No receiver email on this shipment' };
+  const r = await send(to, s.receiverName || 'Valued Client', `Reminder: Your Shipment ${s.id} Is On Its Way`, reminderBody(s));
+  return { role: 'Receiver', email: to, ...r };
+}
+
 export async function sendContactMessage(form: HTMLFormElement): Promise<boolean> {
   const data = new FormData(form);
   data.append('access_key', WEB3FORMS_ACCESS_KEY);

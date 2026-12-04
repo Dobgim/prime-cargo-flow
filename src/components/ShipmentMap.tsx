@@ -1,28 +1,37 @@
-import { MapPinOff, Loader2 } from 'lucide-react';
+import { Gauge, Loader2, MapPinOff, Navigation, PauseCircle, Route } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { geocode, loadGoogleMaps, PACKAGE_ICON_SVG } from '../lib/googleMaps';
-import { buildCurve, haversineKm, modeSpeedKmh, STATUS_PCT } from '../lib/status';
+import { coveredKm, isMovingStatus, movementOf } from '../lib/movement';
+import { buildCurve, haversineKm } from '../lib/status';
 import type { Shipment } from '../lib/types';
 
-const isMoving = (s: string) => !['PENDING', 'ON HOLD', 'DELIVERED'].includes(s);
+interface Live {
+  covered: number;
+  route: number;
+  kmh: number;
+}
 
 /**
- * Live route map. The package marker travels along the route at a real-world
- * speed for the transport mode, and remembers its progress between visits.
+ * Live route map. The package position comes from the shipment's stored
+ * movement, so every visitor sees the same spot:
+ * moving while IN TRANSIT / OUT FOR DELIVERY at the real speed of its mode,
+ * frozen in place while ON HOLD, and continuing from there when resumed.
  */
-export function ShipmentMap({ shipment, liveStatus }: { shipment: Shipment; liveStatus: string }) {
+export function ShipmentMap({ shipment }: { shipment: Shipment }) {
   const el = useRef<HTMLDivElement>(null);
-  const statusRef = useRef(liveStatus);
+  const latest = useRef(shipment);
   const [state, setState] = useState<'loading' | 'ready' | 'unavailable'>('loading');
+  const [live, setLive] = useState<Live | null>(null);
 
+  // Polling on the tracking page passes fresh data in; the map reads it each tick.
   useEffect(() => {
-    statusRef.current = liveStatus;
-  }, [liveStatus]);
+    latest.current = shipment;
+  }, [shipment]);
 
   useEffect(() => {
     let timer: ReturnType<typeof setInterval> | undefined;
     let cancelled = false;
-    const { id, origin, destination, service, shipDate } = shipment;
+    const { origin, destination } = shipment;
 
     (async () => {
       try {
@@ -75,38 +84,27 @@ export function ShipmentMap({ shipment, liveStatus }: { shipment: Shipment; live
           strokeOpacity: 0,
           icons: [{ icon: { path: 'M 0,-1 0,1', strokeOpacity: 0.55, strokeColor: '#45536f', scale: 2 }, offset: '0', repeat: '12px' }],
         });
-        const pct = STATUS_PCT[liveStatus] ?? 0;
-        const doneIdx = Math.floor((pct / 100) * (curve.length - 1));
-        if (doneIdx > 0) {
-          new maps.Polyline({ path: path.slice(0, doneIdx + 1), map, strokeColor: '#ff6a13', strokeOpacity: 0.9, strokeWeight: 4 });
-        }
+        const done = new maps.Polyline({ path: [], map, strokeColor: '#ff6a13', strokeOpacity: 0.9, strokeWeight: 4 });
 
-        // ---- Resume position: status milestone or remembered distance, plus time away ----
-        const speed = modeSpeedKmh(service);
         const routeKm = Math.max(haversineKm(a, b) * 1.05, 1);
-        const savedFrac = parseFloat(localStorage.getItem(`pkgFrac_${id}`) ?? '');
-        const startFrac = Math.max(pct / 100, Number.isNaN(savedFrac) ? 0 : savedFrac);
-        let sinceMs = 0;
-        if (isMoving(liveStatus)) {
-          const lastTs = parseFloat(localStorage.getItem(`pkgTs_${id}`) ?? '');
-          if (!Number.isNaN(lastTs)) sinceMs = Date.now() - lastTs;
-          else if (shipDate) {
-            const sd = new Date(shipDate).getTime();
-            if (!Number.isNaN(sd)) sinceMs = Date.now() - sd;
-          }
-        }
-        let traveled = Math.min(startFrac * routeKm + (Math.max(0, sinceMs) / 3_600_000) * speed, routeKm);
 
         const posAt = (km: number) => {
-          const f = (km / routeKm) * (curve.length - 1);
+          const f = (Math.min(km, routeKm) / routeKm) * (curve.length - 1);
           const i = Math.floor(f);
           const j = Math.min(i + 1, curve.length - 1);
           const t = f - i;
-          return { lat: curve[i][0] + (curve[j][0] - curve[i][0]) * t, lng: curve[i][1] + (curve[j][1] - curve[i][1]) * t };
+          return { i, p: { lat: curve[i][0] + (curve[j][0] - curve[i][0]) * t, lng: curve[i][1] + (curve[j][1] - curve[i][1]) * t } };
         };
 
+        const kmNow = () => {
+          const s = latest.current;
+          if (s.status === 'DELIVERED') return routeKm;
+          return Math.min(Math.max(coveredKm(movementOf(s)), 0), routeKm);
+        };
+
+        const start = posAt(kmNow());
         const pkg = new maps.Marker({
-          position: posAt(traveled),
+          position: start.p,
           map,
           title: 'Your package',
           zIndex: 1000,
@@ -118,24 +116,20 @@ export function ShipmentMap({ shipment, liveStatus }: { shipment: Shipment; live
         });
         pkg.addListener('click', () =>
           new maps.InfoWindow({
-            content: `<div style="font-weight:700;font-size:13px">Your package</div><div style="font-size:12px;color:#555">Status: ${statusRef.current}</div>`,
+            content: `<div style="font-weight:700;font-size:13px">Your package</div><div style="font-size:12px;color:#555">Status: ${latest.current.status}</div>`,
           }).open(map, pkg),
         );
 
-        let last = Date.now();
-        timer = setInterval(() => {
-          const now = Date.now();
-          const hours = (now - last) / 3_600_000;
-          last = now;
-          const st = statusRef.current;
-          if (st === 'DELIVERED') traveled += speed * hours * 500;
-          else if (isMoving(st)) traveled += speed * hours;
-          traveled = Math.min(Math.max(traveled, 0), routeKm);
-          localStorage.setItem(`pkgFrac_${id}`, String(traveled / routeKm));
-          localStorage.setItem(`pkgTs_${id}`, String(now));
-          pkg.setPosition(posAt(traveled));
-          if (traveled >= routeKm && st === 'DELIVERED') clearInterval(timer);
-        }, 250);
+        const tick = () => {
+          const km = kmNow();
+          const { i, p } = posAt(km);
+          pkg.setPosition(p);
+          done.setPath([...path.slice(0, i + 1), p]);
+          const s = latest.current;
+          setLive({ covered: km, route: routeKm, kmh: isMovingStatus(s.status) && km < routeKm ? movementOf(s).kmh : 0 });
+        };
+        tick();
+        timer = setInterval(tick, 1000);
       } catch (err) {
         console.warn('Shipment map unavailable:', err);
         if (!cancelled) setState('unavailable');
@@ -146,29 +140,68 @@ export function ShipmentMap({ shipment, liveStatus }: { shipment: Shipment; live
       cancelled = true;
       if (timer) clearInterval(timer);
     };
-    // The map is built once per shipment; live status changes flow in through statusRef.
+    // The map is built once per route; live changes flow in through `latest`.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [shipment.id, shipment.origin, shipment.destination]);
 
+  const status = shipment.status;
+  const left = live ? Math.max(live.route - live.covered, 0) : 0;
+  const hoursLeft = live && live.kmh ? left / live.kmh : 0;
+
   return (
-    <div className="relative h-[380px] overflow-hidden rounded-2xl bg-ink-50 ring-1 ring-ink-100 sm:h-[440px]">
-      <div ref={el} className="h-full w-full" />
-      {state !== 'ready' && (
-        <div className="absolute inset-0 grid place-items-center">
-          <img src="/images/world-map.jpg" alt="" aria-hidden className="absolute inset-0 h-full w-full object-cover opacity-30" />
-          <div className="relative flex flex-col items-center gap-2 rounded-2xl bg-white/90 px-6 py-4 text-sm text-ink-500 shadow">
-            {state === 'loading' ? (
-              <>
-                <Loader2 className="h-6 w-6 animate-spin text-signal-500" /> Plotting route...
-              </>
-            ) : (
-              <>
-                <MapPinOff className="h-6 w-6 text-ink-400" /> Map unavailable for these locations
-              </>
-            )}
+    <div>
+      <div className="relative h-[380px] overflow-hidden rounded-2xl bg-ink-50 ring-1 ring-ink-100 sm:h-[440px]">
+        <div ref={el} className="h-full w-full" />
+        {state !== 'ready' && (
+          <div className="absolute inset-0 grid place-items-center">
+            <img src="/images/world-map.jpg" alt="" aria-hidden className="absolute inset-0 h-full w-full object-cover opacity-30" />
+            <div className="relative flex flex-col items-center gap-2 rounded-2xl bg-white/90 px-6 py-4 text-sm text-ink-500 shadow">
+              {state === 'loading' ? (
+                <>
+                  <Loader2 className="h-6 w-6 animate-spin text-signal-500" /> Plotting route...
+                </>
+              ) : (
+                <>
+                  <MapPinOff className="h-6 w-6 text-ink-400" /> Map unavailable for these locations
+                </>
+              )}
+            </div>
           </div>
+        )}
+      </div>
+
+      {live && (
+        <div className="mt-4 grid gap-3 sm:grid-cols-3">
+          <Stat icon={Route} label="Distance covered" value={`${fmtKm(live.covered)} of ${fmtKm(live.route)}`} />
+          <Stat
+            icon={live.kmh ? Gauge : PauseCircle}
+            label="Current speed"
+            value={live.kmh ? `${live.kmh} km/h` : status === 'ON HOLD' ? 'On hold — stopped' : status === 'DELIVERED' ? 'Arrived' : 'Not moving yet'}
+          />
+          <Stat icon={Navigation} label="Remaining" value={live.kmh ? `${fmtKm(left)} · about ${fmtHours(hoursLeft)}` : `${fmtKm(left)}`} />
         </div>
       )}
     </div>
   );
+}
+
+function Stat({ icon: Icon, label, value }: { icon: typeof Route; label: string; value: string }) {
+  return (
+    <div className="flex items-center gap-3 rounded-2xl bg-sand-50 p-4 ring-1 ring-sand-200">
+      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-ink-900 text-signal-400">
+        <Icon className="h-5 w-5" />
+      </span>
+      <span>
+        <span className="block text-[11px] font-semibold uppercase tracking-wider text-ink-400">{label}</span>
+        <span className="font-semibold text-ink-900">{value}</span>
+      </span>
+    </div>
+  );
+}
+
+const fmtKm = (km: number) => `${Math.round(km).toLocaleString()} km`;
+function fmtHours(h: number) {
+  if (h < 1) return `${Math.max(1, Math.round(h * 60))} min`;
+  if (h < 48) return `${Math.round(h)} h`;
+  return `${Math.round(h / 24)} days`;
 }
