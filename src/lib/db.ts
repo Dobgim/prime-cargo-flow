@@ -1,0 +1,174 @@
+import { createClient } from '@supabase/supabase-js';
+import { SUPABASE_ANON_KEY, SUPABASE_URL } from './config';
+import type { Shipment } from './types';
+
+export const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+// Local cache, used only if Supabase cannot be reached.
+const CACHE_KEY = 'prime_cargo_flow_shipments';
+
+interface ShipmentRow {
+  id: string;
+  service: string | null;
+  origin: string | null;
+  destination: string | null;
+  eta: string | null;
+  weight: string | null;
+  status: string | null;
+  shipper_name: string | null;
+  shipper_phone: string | null;
+  shipper_email: string | null;
+  shipper_address: string | null;
+  receiver_name: string | null;
+  receiver_phone: string | null;
+  receiver_email: string | null;
+  receiver_address: string | null;
+  ship_date: string | null;
+  delivery_time: string | null;
+  piece_type: string | null;
+  description: string | null;
+  events: Shipment['events'] | null;
+}
+
+function toRow(s: Shipment): ShipmentRow {
+  return {
+    id: s.id,
+    service: s.service || '',
+    origin: s.origin || '',
+    destination: s.destination || '',
+    eta: s.eta || '',
+    weight: s.weight || '',
+    status: s.status || 'PENDING',
+    shipper_name: s.shipperName || '',
+    shipper_phone: s.shipperPhone || '',
+    shipper_email: s.shipperEmail || '',
+    shipper_address: s.shipperAddress || '',
+    receiver_name: s.receiverName || '',
+    receiver_phone: s.receiverPhone || '',
+    receiver_email: s.receiverEmail || '',
+    receiver_address: s.receiverAddress || '',
+    ship_date: s.shipDate || '',
+    delivery_time: s.deliveryTime || '',
+    piece_type: s.pieceType || '',
+    description: s.description || '',
+    events: s.events || [],
+  };
+}
+
+function fromRow(r: ShipmentRow): Shipment {
+  return {
+    id: r.id,
+    service: r.service ?? '',
+    origin: r.origin ?? '',
+    destination: r.destination ?? '',
+    eta: r.eta ?? '',
+    weight: r.weight ?? '',
+    status: r.status ?? 'PENDING',
+    shipperName: r.shipper_name ?? '',
+    shipperPhone: r.shipper_phone ?? '',
+    shipperEmail: r.shipper_email ?? '',
+    shipperAddress: r.shipper_address ?? '',
+    receiverName: r.receiver_name ?? '',
+    receiverPhone: r.receiver_phone ?? '',
+    receiverEmail: r.receiver_email ?? '',
+    receiverAddress: r.receiver_address ?? '',
+    shipDate: r.ship_date ?? '',
+    deliveryTime: r.delivery_time ?? '',
+    pieceType: r.piece_type ?? '',
+    description: r.description ?? '',
+    events: Array.isArray(r.events) ? r.events : [],
+  };
+}
+
+function readCache(): Shipment[] {
+  try {
+    return JSON.parse(localStorage.getItem(CACHE_KEY) || '[]') as Shipment[];
+  } catch {
+    return [];
+  }
+}
+
+function writeCache(list: Shipment[]) {
+  try {
+    localStorage.setItem(CACHE_KEY, JSON.stringify(list));
+  } catch {
+    /* storage full or unavailable */
+  }
+}
+
+export async function getAllShipments(): Promise<Shipment[]> {
+  const { data, error } = await supabase
+    .from('shipments')
+    .select('*')
+    .order('created_at', { ascending: false });
+  if (error) {
+    console.warn('Supabase fetch failed, using local cache:', error.message);
+    return readCache();
+  }
+  const list = (data as ShipmentRow[]).map(fromRow);
+  writeCache(list);
+  return list;
+}
+
+export async function getShipment(id: string): Promise<Shipment | null> {
+  const clean = id.trim();
+  if (!clean) return null;
+  const { data, error } = await supabase
+    .from('shipments')
+    .select('*')
+    .ilike('id', clean)
+    .maybeSingle();
+  if (error) {
+    console.warn('Supabase lookup failed, using local cache:', error.message);
+    return readCache().find((s) => s.id.toUpperCase() === clean.toUpperCase()) ?? null;
+  }
+  return data ? fromRow(data as ShipmentRow) : null;
+}
+
+export async function saveShipment(shipment: Shipment): Promise<void> {
+  const { error } = await supabase.from('shipments').upsert(toRow(shipment), { onConflict: 'id' });
+  if (error) throw new Error(error.message);
+}
+
+export async function deleteShipment(id: string): Promise<void> {
+  const { error } = await supabase.from('shipments').delete().ilike('id', id);
+  if (error) throw new Error(error.message);
+}
+
+export function generateTrackingId(): string {
+  const year = new Date().getFullYear();
+  const a = Math.random().toString(36).substring(2, 6).toUpperCase();
+  const b = Math.random().toString(36).substring(2, 5).toUpperCase();
+  return `PC-${year}-${a}${b}`;
+}
+
+// ---------- Admin auth (same behaviour as the previous site) ----------
+const SESSION_KEY = 'admin_authenticated';
+
+export async function loginAdmin(user: string, pass: string): Promise<boolean> {
+  let ok = false;
+  // Legacy built-in login kept so existing access keeps working.
+  if (user === 'admin' && pass === 'admin123') ok = true;
+  if (!ok) {
+    const email = user.includes('@') ? user : `${user}@primecargoflow.com`;
+    const { error } = await supabase.auth.signInWithPassword({ email, password: pass });
+    ok = !error;
+  }
+  if (ok) sessionStorage.setItem(SESSION_KEY, 'true');
+  return ok;
+}
+
+export async function logoutAdmin() {
+  await supabase.auth.signOut().catch(() => undefined);
+  sessionStorage.removeItem(SESSION_KEY);
+}
+
+export async function hasAdminSession(): Promise<boolean> {
+  if (sessionStorage.getItem(SESSION_KEY) === 'true') return true;
+  const { data } = await supabase.auth.getSession();
+  if (data.session) {
+    sessionStorage.setItem(SESSION_KEY, 'true');
+    return true;
+  }
+  return false;
+}
