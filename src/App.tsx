@@ -2,6 +2,8 @@ import { lazy, Suspense, useEffect } from 'react';
 import { BrowserRouter, Link, Navigate, Route, Routes, useLocation } from 'react-router';
 import { Layout } from './components/Layout';
 import Home from './pages/Home';
+import { ADMIN_PATH } from './lib/config';
+import { FESTIVE } from './components/festive/season';
 
 const About = lazy(() => import('./pages/About'));
 const Services = lazy(() => import('./pages/Services'));
@@ -18,7 +20,7 @@ const TITLES: Record<string, string> = {
   '/contact': 'Contact Us – Prime Cargo Flow',
   '/track': 'Track Your Shipment – Prime Cargo Flow',
   '/news': 'News & Updates – Prime Cargo Flow',
-  '/admin': 'Admin Portal – Prime Cargo Flow',
+  [ADMIN_PATH]: 'Admin Portal – Prime Cargo Flow',
 };
 
 function TitleSync() {
@@ -26,6 +28,14 @@ function TitleSync() {
   useEffect(() => {
     document.title = TITLES[pathname] ?? (pathname.startsWith('/news/') ? TITLES['/news'] : TITLES['/']);
   }, [pathname]);
+  return null;
+}
+
+function FaviconSync() {
+  useEffect(() => {
+    const icon = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
+    if (icon) icon.href = FESTIVE ? '/favicon-with-hat.svg' : '/favicon.png';
+  }, []);
   return null;
 }
 
@@ -57,6 +67,7 @@ export function App() {
   return (
     <BrowserRouter>
       <TitleSync />
+      <FaviconSync />
       <Suspense fallback={<Fallback />}>
         <Routes>
           <Route element={<Layout />}>
@@ -69,14 +80,13 @@ export function App() {
             <Route path="news/:slug" element={<NewsArticle />} />
             <Route path="*" element={<NotFound />} />
           </Route>
-          <Route path="admin" element={<Admin />} />
+          <Route path={ADMIN_PATH.slice(1)} element={<Admin />} />
 
           <Route path="index.html" element={<Legacy to="/" />} />
           <Route path="about.html" element={<Legacy to="/about" />} />
           <Route path="services.html" element={<Legacy to="/services" />} />
           <Route path="contact.html" element={<Legacy to="/contact" />} />
           <Route path="track.html" element={<Legacy to="/track" />} />
-          <Route path="admin.html" element={<Legacy to="/admin" />} />
         </Routes>
       </Suspense>
     </BrowserRouter>

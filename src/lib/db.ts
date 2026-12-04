@@ -4,9 +4,6 @@ import type { InvoicePayment, Movement, Shipment, TrackingEvent } from './types'
 
 export const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
-// Local cache, used only if Supabase cannot be reached.
-const CACHE_KEY = 'prime_cargo_flow_shipments';
-
 interface ShipmentRow {
   id: string;
   service: string | null;
@@ -112,56 +109,28 @@ function fromRow(r: ShipmentRow): Shipment {
   };
 }
 
-function readCache(): Shipment[] {
-  try {
-    const cached = JSON.parse(localStorage.getItem(CACHE_KEY) || '[]') as Shipment[];
-    return Array.isArray(cached)
-      ? cached.map((shipment) => ({
-          ...shipment,
-          invoiceTotal: Number.isFinite(shipment.invoiceTotal) ? shipment.invoiceTotal : 0,
-          payments: Array.isArray(shipment.payments) ? shipment.payments : [],
-          events: Array.isArray(shipment.events) ? shipment.events : [],
-        }))
-      : [];
-  } catch {
-    return [];
-  }
-}
-
-function writeCache(list: Shipment[]) {
-  try {
-    localStorage.setItem(CACHE_KEY, JSON.stringify(list));
-  } catch {
-    /* storage full or unavailable */
-  }
-}
-
 export async function getAllShipments(): Promise<Shipment[]> {
   const { data, error } = await supabase
     .from('shipments')
     .select('*')
     .order('created_at', { ascending: false });
-  if (error) {
-    console.warn('Supabase fetch failed, using local cache:', error.message);
-    return readCache();
-  }
-  const list = (data as ShipmentRow[]).map(fromRow);
-  writeCache(list);
-  return list;
+  if (error) throw new Error(error.message);
+  return (data as ShipmentRow[]).map(fromRow);
 }
 
 export async function getShipment(id: string): Promise<Shipment | null> {
   const clean = id.trim();
   if (!clean) return null;
-  const { data, error } = await supabase
-    .from('shipments')
-    .select('*')
-    .ilike('id', clean)
-    .maybeSingle();
-  if (error) {
-    console.warn('Supabase lookup failed, using local cache:', error.message);
-    return readCache().find((s) => s.id.toUpperCase() === clean.toUpperCase()) ?? null;
-  }
+  const { data, error } = await supabase.rpc('get_public_shipment', { shipment_id: clean });
+  if (error) throw new Error(error.message);
+  return data ? fromRow(data as ShipmentRow) : null;
+}
+
+export async function getAdminShipment(id: string): Promise<Shipment | null> {
+  const clean = id.trim();
+  if (!clean) return null;
+  const { data, error } = await supabase.from('shipments').select('*').ilike('id', clean).maybeSingle();
+  if (error) throw new Error(error.message);
   return data ? fromRow(data as ShipmentRow) : null;
 }
 
@@ -176,9 +145,6 @@ export async function saveShipment(shipment: Shipment): Promise<void> {
     'Database request timed out. Check your connection and try again.',
   );
   if (error) throw new Error(error.message);
-  // Keep the local cache in step so the dashboard updates even if a reload is slow.
-  const cache = readCache().filter((s) => s.id.toUpperCase() !== shipment.id.toUpperCase());
-  writeCache([shipment, ...cache]);
 }
 
 export async function deleteShipment(id: string): Promise<void> {
@@ -188,38 +154,34 @@ export async function deleteShipment(id: string): Promise<void> {
 
 export function generateTrackingId(): string {
   const year = new Date().getFullYear();
-  const a = Math.random().toString(36).substring(2, 6).toUpperCase();
-  const b = Math.random().toString(36).substring(2, 5).toUpperCase();
-  return `PC-${year}-${a}${b}`;
+  const alphabet = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+  let suffix = '';
+  while (suffix.length < 7) {
+    const random = crypto.getRandomValues(new Uint8Array(16));
+    for (const byte of random) {
+      if (byte < 252) suffix += alphabet[byte % alphabet.length];
+      if (suffix.length === 7) break;
+    }
+  }
+  return `PC-${year}-${suffix}`;
 }
 
-// ---------- Admin auth (same behaviour as the previous site) ----------
-const SESSION_KEY = 'admin_authenticated';
-
 export async function loginAdmin(user: string, pass: string): Promise<boolean> {
-  let ok = false;
-  // Legacy built-in login kept so existing access keeps working.
-  if (user === 'admin' && pass === 'admin123') ok = true;
-  if (!ok) {
-    const email = user.includes('@') ? user : `${user}@primecargoflow.com`;
-    const { error } = await supabase.auth.signInWithPassword({ email, password: pass });
-    ok = !error;
-  }
-  if (ok) sessionStorage.setItem(SESSION_KEY, 'true');
-  return ok;
+  const email = user.includes('@') ? user : `${user}@primecargoflow.com`;
+  const { data, error } = await supabase.auth.signInWithPassword({ email, password: pass });
+  if (error) return false;
+  if (data.user.app_metadata?.role === 'admin') return true;
+  await supabase.auth.signOut();
+  return false;
 }
 
 export async function logoutAdmin() {
-  await supabase.auth.signOut().catch(() => undefined);
-  sessionStorage.removeItem(SESSION_KEY);
+  const { error } = await supabase.auth.signOut();
+  if (error) throw new Error(error.message);
 }
 
 export async function hasAdminSession(): Promise<boolean> {
-  if (sessionStorage.getItem(SESSION_KEY) === 'true') return true;
-  const { data } = await supabase.auth.getSession();
-  if (data.session) {
-    sessionStorage.setItem(SESSION_KEY, 'true');
-    return true;
-  }
-  return false;
+  const { data, error } = await supabase.auth.getSession();
+  if (error) throw new Error(error.message);
+  return data.session?.user.app_metadata?.role === 'admin';
 }

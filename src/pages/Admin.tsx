@@ -22,7 +22,7 @@ import {
 } from 'lucide-react';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { Link } from 'react-router';
-import { deleteShipment, generateTrackingId, getAllShipments, getShipment, hasAdminSession, loginAdmin, logoutAdmin, saveShipment } from '../lib/db';
+import { deleteShipment, generateTrackingId, getAdminShipment, getAllShipments, hasAdminSession, loginAdmin, logoutAdmin, saveShipment } from '../lib/db';
 import { notifyShipmentCreated, notifyShipmentUpdated, sendReceiverReminder, type EmailResult, type FieldChange } from '../lib/email';
 import { nextMovement } from '../lib/movement';
 import { STATUS_LABEL, statusClasses } from '../lib/status';
@@ -78,8 +78,13 @@ export default function Admin() {
   const toasts = useToasts();
 
   useEffect(() => {
-    hasAdminSession().then(setAuthed);
-  }, []);
+    hasAdminSession()
+      .then(setAuthed)
+      .catch((err) => {
+        toasts.push('error', `Could not verify admin access: ${(err as Error).message}`);
+        setAuthed(false);
+      });
+  }, [toasts.push]);
 
   return (
     <div className="min-h-screen bg-ink-950 text-ink-100">
@@ -92,8 +97,12 @@ export default function Admin() {
         <Dashboard
           toast={toasts.push}
           onLogout={async () => {
-            await logoutAdmin();
-            setAuthed(false);
+            try {
+              await logoutAdmin();
+              setAuthed(false);
+            } catch (err) {
+              toasts.push('error', `Logout failed: ${(err as Error).message}`);
+            }
           }}
         />
       ) : (
@@ -181,9 +190,15 @@ function Dashboard({ toast, onLogout }: { toast: (k: ToastKind, m: string) => vo
 
   const refresh = useCallback(async () => {
     setLoading(true);
-    setList(await getAllShipments().catch(() => []));
-    setLoading(false);
-  }, []);
+    try {
+      setList(await getAllShipments());
+    } catch (err) {
+      setList([]);
+      toast('error', `Could not load shipments: ${(err as Error).message}`);
+    } finally {
+      setLoading(false);
+    }
+  }, [toast]);
 
   useEffect(() => {
     refresh();
@@ -197,7 +212,7 @@ function Dashboard({ toast, onLogout }: { toast: (k: ToastKind, m: string) => vo
   }
 
   async function openEdit(id: string) {
-    const s = await getShipment(id).catch(() => null);
+    const s = await getAdminShipment(id).catch(() => null);
     if (!s) {
       toast('error', 'Could not load data for this shipment. Please refresh.');
       return;
@@ -239,13 +254,13 @@ function Dashboard({ toast, onLogout }: { toast: (k: ToastKind, m: string) => vo
   async function save(next: Shipment, isNew: boolean) {
     let shipment = next;
     if (isNew) {
-      const clash = await getShipment(shipment.id).catch(() => null);
+      const clash = await getAdminShipment(shipment.id).catch(() => null);
       if (clash) {
         shipment = { ...shipment, id: generateTrackingId() };
         toast('warning', `Tracking ID already existed — generated ${shipment.id} instead.`);
       }
     }
-    const old = isNew ? null : await getShipment(shipment.id).catch(() => null);
+    const old = isNew ? null : await getAdminShipment(shipment.id).catch(() => null);
     // Record where the package is: keeps moving, freezes on hold, resumes from the same spot.
     shipment = { ...shipment, movement: nextMovement(old, shipment) };
 

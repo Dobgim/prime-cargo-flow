@@ -10,6 +10,7 @@ export const GOOGLE_MAPS_KEY = 'AIzaSyBpxYpVUtQlXjQgBCJNDvLkADlgTQ9IbLs';
 
 export const ADMIN_EMAIL = 'primecargoflow22@gmail.com';
 export const SITE_DOMAIN = 'https://primecargoflow.com';
+export const ADMIN_PATH = '/prime-cargo-operations-c9372a6749e53331';
 
 export const CONTACT = {
   address: '123 Cargo Avenue, Global Port District, New York, NY 10001, USA',

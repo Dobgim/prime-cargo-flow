@@ -20,7 +20,6 @@ npm run preview   # serve the production build
 | `/services` | All services and the shipping process                    |
 | `/contact`  | Contact form (Web3Forms) and HQ map                      |
 | `/track`    | Live tracking: route map, progress, history, PDF receipt |
-| `/admin`    | Admin dashboard: create, edit, delete shipments          |
 
 Old links such as `track.html?id=...` redirect to the new routes, so links in
 emails that were already sent keep working.
@@ -32,6 +31,20 @@ publish `dist/`, and send every path to `index.html`.
 
 - **Vercel**: auto-detects Vite; `vercel.json` adds the rewrite.
 - **Netlify**: `netlify.toml` and `public/_redirects` are included.
+
+## Admin access
+
+The admin portal is available at the private operations path configured by
+`ADMIN_PATH` in `src/lib/config.ts`; it is not linked from the public website.
+Sign-in requires a Supabase Auth user whose server-managed `app_metadata.role`
+is set to `admin`. Never put this role in user-editable metadata.
+
+After deploying, run `supabase/schema.sql` in the Supabase SQL Editor to remove
+the old public table policies and enable the admin-only policies and limited
+public tracking lookup. In Supabase Auth, assign `{"role":"admin"}` in
+`app_metadata` only to the intended administrator, then sign in again to refresh
+the session. The admin path is not a security control by itself; Supabase Auth
+and row-level security enforce access.
 
 ## Where things live
 

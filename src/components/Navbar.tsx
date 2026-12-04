@@ -2,7 +2,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { Menu, PackageSearch, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, NavLink, useLocation } from 'react-router';
-import { SantaHat, StringLights } from './festive/Decorations';
+import { StringLights } from './festive/Decorations';
 import { FESTIVE } from './festive/season';
 
 const LINKS = [
@@ -18,7 +18,7 @@ export function Logo({ light = true }: { light?: boolean }) {
     <Link to="/" className="group flex items-center gap-3">
       <span className="relative">
         <img src="/logo.png" alt="Prime Cargo Flow" className="h-11 w-11 rounded-xl object-cover ring-1 ring-white/10 transition group-hover:scale-105" />
-        {FESTIVE && <SantaHat className="animate-sway absolute -left-3 -top-4 h-7 w-9 origin-bottom-right" />}
+        {FESTIVE && <img src="/images/santa-hat.svg" alt="" aria-hidden="true" className="animate-sway pointer-events-none absolute -left-3 -top-4 h-7 w-9 origin-bottom-right" />}
       </span>
       <span className="leading-none">
         <span className={`block font-display text-[17px] font-bold tracking-wide ${light ? 'text-white' : 'text-ink-900'}`}>PRIME CARGO</span>

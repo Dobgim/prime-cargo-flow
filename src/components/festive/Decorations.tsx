@@ -26,15 +26,3 @@ export function StringLights({ className = '' }: { className?: string }) {
     </svg>
   );
 }
-
-/** Santa hat, placed over the corner of the logo. */
-export function SantaHat({ className = '' }: { className?: string }) {
-  return (
-    <svg aria-hidden viewBox="0 0 64 48" className={`pointer-events-none ${className}`}>
-      <path d="M8 38 C 14 14, 34 2, 52 10 C 58 13, 58 22, 54 26 C 50 18, 42 16, 38 22 C 34 28, 30 34, 30 38 Z" fill="#d7263d" />
-      <path d="M38 22 C 42 16, 50 18, 54 26" fill="none" stroke="#a91c30" strokeWidth="2" />
-      <rect x="4" y="34" width="32" height="10" rx="5" fill="#ffffff" />
-      <circle cx="55" cy="29" r="6" fill="#ffffff" />
-    </svg>
-  );
-}
