@@ -23,9 +23,12 @@ const esc = (v: unknown) =>
     .replace(/"/g, '&quot;');
 
 async function send(toEmail: string, toName: string, subject: string, html: string) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 15000);
   try {
     const res = await fetch('https://api.web3forms.com/submit', {
       method: 'POST',
+      signal: controller.signal,
       headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
       body: JSON.stringify({
         access_key: WEB3FORMS_ACCESS_KEY,
@@ -41,7 +44,10 @@ async function send(toEmail: string, toName: string, subject: string, html: stri
     const data = (await res.json()) as { success: boolean; message?: string };
     return data.success ? { success: true } : { success: false, reason: data.message };
   } catch (err) {
-    return { success: false, reason: (err as Error).message };
+    const e = err as Error;
+    return { success: false, reason: e.name === 'AbortError' ? 'Email request timed out' : e.message || 'Network request failed' };
+  } finally {
+    clearTimeout(timer);
   }
 }
 

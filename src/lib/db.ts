@@ -141,9 +141,20 @@ export async function getShipment(id: string): Promise<Shipment | null> {
   return data ? fromRow(data as ShipmentRow) : null;
 }
 
+function withTimeout<T>(p: PromiseLike<T>, ms: number, msg: string): Promise<T> {
+  return Promise.race([Promise.resolve(p), new Promise<never>((_, reject) => setTimeout(() => reject(new Error(msg)), ms))]);
+}
+
 export async function saveShipment(shipment: Shipment): Promise<void> {
-  const { error } = await supabase.from('shipments').upsert(toRow(shipment), { onConflict: 'id' });
+  const { error } = await withTimeout(
+    supabase.from('shipments').upsert(toRow(shipment), { onConflict: 'id' }),
+    8000,
+    'Database request timed out. Check your connection and try again.',
+  );
   if (error) throw new Error(error.message);
+  // Keep the local cache in step so the dashboard updates even if a reload is slow.
+  const cache = readCache().filter((s) => s.id.toUpperCase() !== shipment.id.toUpperCase());
+  writeCache([shipment, ...cache]);
 }
 
 export async function deleteShipment(id: string): Promise<void> {

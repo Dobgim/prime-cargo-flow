@@ -257,9 +257,10 @@ function Dashboard({ toast, onLogout }: { toast: (k: ToastKind, m: string) => vo
     }
     setEditing(null);
     refresh();
+    toast('success', `Shipment ${shipment.id} ${isNew ? 'created' : 'saved'} successfully.`);
 
     if (isNew) {
-      toast('info', 'Shipment created. Sending email notifications...');
+      toast('info', 'Sending email notifications...');
       notifyShipmentCreated(shipment)
         .then((r) => reportEmails(r, 'Confirmation email'))
         .catch((err) => toast('error', `Email system error: ${err.message ?? err}`));
@@ -290,7 +291,7 @@ function Dashboard({ toast, onLogout }: { toast: (k: ToastKind, m: string) => vo
           .then((r) => reportEmails(r, 'Update email'))
           .catch((err) => toast('error', `Email error: ${err.message ?? err}`));
       } else {
-        toast('success', 'Shipment saved. No tracked fields changed, so no email was sent.');
+        toast('info', 'No tracked fields changed, so no email was sent.');
       }
     }
   }
