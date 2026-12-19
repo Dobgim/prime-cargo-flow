@@ -2,55 +2,80 @@
 
 Website for Prime Cargo Flow, built with React, TypeScript and Tailwind CSS (Vite).
 
+## How it fits together
+
+- **Front end**: React, TypeScript and Tailwind CSS, built by Vite into `dist/`.
+- **Back end**: Node.js serverless functions in `api/`, which Vercel runs automatically.
+- **Database**: Neon Postgres (one `shipments` table, see `db/schema.sql`). The API
+  creates the table on first use.
+
+| Endpoint             | Who        | What                                         |
+| -------------------- | ---------- | -------------------------------------------- |
+| `GET /api/track?id=` | Public     | One shipment by exact tracking ID            |
+| `/api/shipments`     | Admin only | List, read, create/update (PUT), delete      |
+| `/api/auth`          | Admin      | Sign in, sign out, check session             |
+
+## Environment variables
+
+Copy `.env.example` to `.env.local` for local work. On Vercel, add them under
+**Project → Settings → Environment Variables**.
+
+| Variable         | Needed for              | Notes                                                         |
+| ---------------- | ----------------------- | ------------------------------------------------------------- |
+| `DATABASE_URL`   | Database                | Added automatically when Neon is connected to the project     |
+| `ADMIN_EMAIL`    | Admin sign-in           | Sign in with this email, or the part before `@`               |
+| `ADMIN_PASSWORD` | Admin sign-in           | Use a long, unique password                                   |
+| `AUTH_SECRET`    | Admin sessions          | Random string, 32+ characters                                 |
+| `VITE_*`         | Optional front-end keys | Public; defaults are in `src/lib/config.ts`                   |
+
 ## Run locally
 
 ```bash
 npm install
-npm run dev       # http://localhost:5173
+npm run dev       # http://localhost:5173 (the /api functions run too)
 npm run build     # production build in dist/
-npm run preview   # serve the production build
 ```
+
+## Moving the old Supabase data to Neon (one time)
+
+1. Put `DATABASE_URL` (Neon) in `.env.local`, plus either
+   `SUPABASE_SERVICE_ROLE_KEY` or `SUPABASE_ADMIN_EMAIL` + `SUPABASE_ADMIN_PASSWORD`.
+2. Run `npm run migrate:supabase`.
+
+It reads every shipment from Supabase (Supabase is not changed), saves a JSON
+backup in `backups/`, and copies everything into Neon, keeping the original
+creation dates. Running it again is safe: shipments already in Neon are kept
+unless you add `-- --overwrite`.
 
 ## Pages
 
-| Route       | What it is                                               |
-| ----------- | -------------------------------------------------------- |
-| `/`         | Home, with quick tracking in the hero                     |
-| `/about`    | Company story, numbers, values, team                     |
-| `/services` | All services and the shipping process                    |
-| `/contact`  | Contact form (Web3Forms) and HQ map                      |
-| `/track`    | Live tracking: route map, progress, history, PDF receipt |
+| Route         | What it is                                               |
+| ------------- | -------------------------------------------------------- |
+| `/`           | Home                                                     |
+| `/about`      | Company story, numbers, values, team                     |
+| `/services`   | All services and the shipping process                    |
+| `/membership` | Membership plans, member promises, FAQ                   |
+| `/policy`     | Client Protection Policy                                 |
+| `/news`       | News and updates                                         |
+| `/contact`    | Contact form (Web3Forms) and HQ map                      |
+| `/track`      | Live tracking: route map, progress, history, invoice     |
 
 Old links such as `track.html?id=...` redirect to the new routes, so links in
 emails that were already sent keep working.
 
-## Deploying
-
-The site is a single-page app: the host must build it (`npm run build`),
-publish `dist/`, and send every path to `index.html`.
-
-- **Vercel**: auto-detects Vite; `vercel.json` adds the rewrite.
-- **Netlify**: `netlify.toml` and `public/_redirects` are included.
-
 ## Admin access
 
-The admin portal is available at the private operations path configured by
-`ADMIN_PATH` in `src/lib/config.ts`; it is not linked from the public website.
-Sign-in requires a Supabase Auth user whose server-managed `app_metadata.role`
-is set to `admin`. Never put this role in user-editable metadata.
-
-After deploying, run `supabase/schema.sql` in the Supabase SQL Editor to remove
-the old public table policies and enable the admin-only policies and limited
-public tracking lookup. In Supabase Auth, assign `{"role":"admin"}` in
-`app_metadata` only to the intended administrator, then sign in again to refresh
-the session. The admin path is not a security control by itself; Supabase Auth
-and row-level security enforce access.
+The admin portal is at the private path set by `ADMIN_PATH` in
+`src/lib/config.ts`; it is not linked from the public site. Sign-in checks
+`ADMIN_EMAIL` and `ADMIN_PASSWORD` on the server and sets a signed, HTTP-only
+session cookie that lasts 7 days. Changing `AUTH_SECRET` signs everyone out.
 
 ## Where things live
 
-- `src/lib/config.ts`: Supabase, Web3Forms and Google Maps keys, contact details
-- `src/lib/db.ts`: shipment database access (Supabase) and admin login
+- `api/`: the Node.js API (Vercel functions)
+- `server/`: database access, validation and admin sessions used by the API
+- `src/lib/db.ts`: front-end calls to the API
+- `src/lib/config.ts`: public keys and contact details
 - `src/lib/email.ts`: shipment and contact-form emails
-- `src/data/content.ts`: services, testimonials and other site copy
-- `public/images/`: background and section photos
-- `supabase/schema.sql`: the `shipments` table definition
+- `src/data/`: site copy, news and membership plans
+- `scripts/migrate-from-supabase.mjs`: one-time data copy from Supabase

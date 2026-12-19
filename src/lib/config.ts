@@ -1,16 +1,17 @@
-// Public, client-side configuration. These keys were already public in the
-// previous static site (Supabase anon key, Web3Forms access key, browser Maps key).
+// Public, client-side configuration. Each value can be overridden in .env.local
+// (see .env.example); otherwise the default below is used.
+// These keys are public by design (Web3Forms access key, browser Maps key).
+// Server secrets (DATABASE_URL, ADMIN_PASSWORD, AUTH_SECRET) are never read here.
 
-export const SUPABASE_URL = 'https://cntxycpcxmjzeoeahbwu.supabase.co';
-export const SUPABASE_ANON_KEY =
-  'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNudHh5Y3BjeG1qemVvZWFoYnd1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzYxOTIxMTAsImV4cCI6MjA5MTc2ODExMH0.prJ_D82YDMIff0iVv7pEqoEiAp6nssJqykBUIlnhVIo';
+const env = import.meta.env;
 
-export const WEB3FORMS_ACCESS_KEY = '9a78c7ea-7d21-43b3-a45e-d062f36cb73e';
-export const GOOGLE_MAPS_KEY = 'AIzaSyBpxYpVUtQlXjQgBCJNDvLkADlgTQ9IbLs';
 
-export const ADMIN_EMAIL = 'primecargoflow22@gmail.com';
-export const SITE_DOMAIN = 'https://primecargoflow.com';
-export const ADMIN_PATH = '/prime-cargo-operations-c9372a6749e53331';
+export const WEB3FORMS_ACCESS_KEY: string = env.VITE_WEB3FORMS_ACCESS_KEY || '9a78c7ea-7d21-43b3-a45e-d062f36cb73e';
+export const GOOGLE_MAPS_KEY: string = env.VITE_GOOGLE_MAPS_KEY || 'AIzaSyBpxYpVUtQlXjQgBCJNDvLkADlgTQ9IbLs';
+
+export const ADMIN_EMAIL: string = env.VITE_ADMIN_EMAIL || 'primecargoflow22@gmail.com';
+export const SITE_DOMAIN: string = env.VITE_SITE_DOMAIN || 'https://primecargoflow.com';
+export const ADMIN_PATH: string = env.VITE_ADMIN_PATH || '/prime-cargo-operations-c9372a6749e53331';
 
 export const CONTACT = {
   address: '123 Cargo Avenue, Global Port District, New York, NY 10001, USA',

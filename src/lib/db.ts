@@ -1,8 +1,28 @@
-import { createClient } from '@supabase/supabase-js';
-import { SUPABASE_ANON_KEY, SUPABASE_URL } from './config';
+// Shipment data and admin login, served by the Node.js API in /api (Neon Postgres).
 import type { InvoicePayment, Movement, Shipment, TrackingEvent } from './types';
 
-export const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+async function api<T>(path: string, init: RequestInit = {}, timeoutMs = 15000): Promise<T> {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+  try {
+    const res = await fetch(path, {
+      ...init,
+      credentials: 'same-origin',
+      signal: ctrl.signal,
+      headers: { 'Content-Type': 'application/json', ...(init.headers || {}) },
+    });
+    const data = (await res.json().catch(() => ({}))) as T & { error?: string };
+    if (!res.ok) throw new Error(data.error || `Request failed (${res.status})`);
+    return data;
+  } catch (err) {
+    if (err instanceof DOMException && err.name === 'AbortError') {
+      throw new Error('Database request timed out. Check your connection and try again.');
+    }
+    throw err;
+  } finally {
+    clearTimeout(timer);
+  }
+}
 
 interface ShipmentRow {
   id: string;
@@ -110,46 +130,31 @@ function fromRow(r: ShipmentRow): Shipment {
 }
 
 export async function getAllShipments(): Promise<Shipment[]> {
-  const { data, error } = await supabase
-    .from('shipments')
-    .select('*')
-    .order('created_at', { ascending: false });
-  if (error) throw new Error(error.message);
-  return (data as ShipmentRow[]).map(fromRow);
+  const { shipments } = await api<{ shipments: ShipmentRow[] }>('/api/shipments');
+  return shipments.map(fromRow);
 }
 
+/** Public lookup used by the Track page. */
 export async function getShipment(id: string): Promise<Shipment | null> {
   const clean = id.trim();
   if (!clean) return null;
-  const { data, error } = await supabase.rpc('get_public_shipment', { shipment_id: clean });
-  if (error) throw new Error(error.message);
-  return data ? fromRow(data as ShipmentRow) : null;
+  const { shipment } = await api<{ shipment: ShipmentRow | null }>(`/api/track?id=${encodeURIComponent(clean)}`);
+  return shipment ? fromRow(shipment) : null;
 }
 
 export async function getAdminShipment(id: string): Promise<Shipment | null> {
   const clean = id.trim();
   if (!clean) return null;
-  const { data, error } = await supabase.from('shipments').select('*').ilike('id', clean).maybeSingle();
-  if (error) throw new Error(error.message);
-  return data ? fromRow(data as ShipmentRow) : null;
-}
-
-function withTimeout<T>(p: PromiseLike<T>, ms: number, msg: string): Promise<T> {
-  return Promise.race([Promise.resolve(p), new Promise<never>((_, reject) => setTimeout(() => reject(new Error(msg)), ms))]);
+  const { shipment } = await api<{ shipment: ShipmentRow | null }>(`/api/shipments?id=${encodeURIComponent(clean)}`);
+  return shipment ? fromRow(shipment) : null;
 }
 
 export async function saveShipment(shipment: Shipment): Promise<void> {
-  const { error } = await withTimeout(
-    supabase.from('shipments').upsert(toRow(shipment), { onConflict: 'id' }),
-    8000,
-    'Database request timed out. Check your connection and try again.',
-  );
-  if (error) throw new Error(error.message);
+  await api('/api/shipments', { method: 'PUT', body: JSON.stringify(toRow(shipment)) });
 }
 
 export async function deleteShipment(id: string): Promise<void> {
-  const { error } = await supabase.from('shipments').delete().ilike('id', id);
-  if (error) throw new Error(error.message);
+  await api(`/api/shipments?id=${encodeURIComponent(id)}`, { method: 'DELETE' });
 }
 
 export function generateTrackingId(): string {
@@ -167,21 +172,20 @@ export function generateTrackingId(): string {
 }
 
 export async function loginAdmin(user: string, pass: string): Promise<boolean> {
-  const email = user.includes('@') ? user : `${user}@primecargoflow.com`;
-  const { data, error } = await supabase.auth.signInWithPassword({ email, password: pass });
-  if (error) return false;
-  if (data.user.app_metadata?.role === 'admin') return true;
-  await supabase.auth.signOut();
-  return false;
+  try {
+    await api('/api/auth?action=login', { method: 'POST', body: JSON.stringify({ user, password: pass }) });
+    return true;
+  } catch (err) {
+    if (err instanceof Error && /invalid username or password/i.test(err.message)) return false;
+    throw err;
+  }
 }
 
 export async function logoutAdmin() {
-  const { error } = await supabase.auth.signOut();
-  if (error) throw new Error(error.message);
+  await api('/api/auth?action=logout', { method: 'POST' });
 }
 
 export async function hasAdminSession(): Promise<boolean> {
-  const { data, error } = await supabase.auth.getSession();
-  if (error) throw new Error(error.message);
-  return data.session?.user.app_metadata?.role === 'admin';
+  const { admin } = await api<{ admin: boolean }>('/api/auth');
+  return admin;
 }
