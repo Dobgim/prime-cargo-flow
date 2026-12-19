@@ -10,6 +10,8 @@ const QUICK = [
   { to: '/about', label: 'About Us' },
   { to: '/services', label: 'Our Services' },
   { to: '/track', label: 'Track Package' },
+  { to: '/membership', label: 'Membership' },
+  { to: '/policy', label: 'Client Protection Policy' },
   { to: '/news', label: 'News' },
   { to: '/contact', label: 'Contact Us' },
 ];

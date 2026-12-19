@@ -54,7 +54,9 @@ CREATE POLICY "Admins can delete shipments" ON public.shipments
   FOR DELETE TO authenticated
   USING ((auth.jwt() -> 'app_metadata' ->> 'role') = 'admin');
 
--- Public tracking uses a single-ID lookup and omits customer contact details.
+-- Public tracking uses a single-ID lookup (exact tracking ID, no listing).
+-- It returns the sender and receiver details so the invoice on the Track page
+-- shows what was entered in the admin dashboard.
 CREATE OR REPLACE FUNCTION public.get_public_shipment(shipment_id text)
 RETURNS jsonb
 LANGUAGE sql
@@ -70,14 +72,14 @@ AS $$
     'eta', COALESCE(s.eta, ''),
     'weight', COALESCE(s.weight, ''),
     'status', COALESCE(s.status, 'PENDING'),
-    'shipper_name', '',
-    'shipper_phone', '',
-    'shipper_email', '',
-    'shipper_address', '',
-    'receiver_name', '',
-    'receiver_phone', '',
-    'receiver_email', '',
-    'receiver_address', '',
+    'shipper_name', COALESCE(s.shipper_name, ''),
+    'shipper_phone', COALESCE(s.shipper_phone, ''),
+    'shipper_email', COALESCE(s.shipper_email, ''),
+    'shipper_address', COALESCE(s.shipper_address, ''),
+    'receiver_name', COALESCE(s.receiver_name, ''),
+    'receiver_phone', COALESCE(s.receiver_phone, ''),
+    'receiver_email', COALESCE(s.receiver_email, ''),
+    'receiver_address', COALESCE(s.receiver_address, ''),
     'ship_date', COALESCE(s.ship_date, ''),
     'delivery_time', COALESCE(s.delivery_time, ''),
     'piece_type', COALESCE(s.piece_type, ''),

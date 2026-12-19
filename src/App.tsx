@@ -10,6 +10,8 @@ const Services = lazy(() => import('./pages/Services'));
 const Contact = lazy(() => import('./pages/Contact'));
 const Track = lazy(() => import('./pages/Track'));
 const Admin = lazy(() => import('./pages/Admin'));
+const Membership = lazy(() => import('./pages/Membership'));
+const Policy = lazy(() => import('./pages/Policy'));
 const News = lazy(() => import('./pages/News'));
 const NewsArticle = lazy(() => import('./pages/News').then((m) => ({ default: m.NewsArticlePage })));
 
@@ -20,6 +22,8 @@ const TITLES: Record<string, string> = {
   '/contact': 'Contact Us – Prime Cargo Flow',
   '/track': 'Track Your Shipment – Prime Cargo Flow',
   '/news': 'News & Updates – Prime Cargo Flow',
+  '/membership': 'Membership – Prime Cargo Flow',
+  '/policy': 'Client Protection Policy – Prime Cargo Flow',
   [ADMIN_PATH]: 'Admin Portal – Prime Cargo Flow',
 };
 
@@ -76,6 +80,8 @@ export function App() {
             <Route path="services" element={<Services />} />
             <Route path="contact" element={<Contact />} />
             <Route path="track" element={<Track />} />
+            <Route path="membership" element={<Membership />} />
+            <Route path="policy" element={<Policy />} />
             <Route path="news" element={<News />} />
             <Route path="news/:slug" element={<NewsArticle />} />
             <Route path="*" element={<NotFound />} />

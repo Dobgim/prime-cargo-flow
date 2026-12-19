@@ -1,6 +1,7 @@
 import { AnimatePresence, motion } from 'framer-motion';
 import { CheckCircle2, Clock, Loader2, Mail, MapPin, Phone, Send, XCircle } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
+import { useSearchParams } from 'react-router';
 import { PageHero } from '../components/PageHero';
 import { Reveal, Stagger, StaggerItem } from '../components/motion';
 import { CONTACT } from '../lib/config';
@@ -15,6 +16,9 @@ const CARDS = [
 
 export default function Contact() {
   const [status, setStatus] = useState<'idle' | 'sending' | 'ok' | 'fail'>('idle');
+  const [params] = useSearchParams();
+  const plan = params.get('plan')?.slice(0, 40) ?? '';
+  const inquiry = params.get('inquiry') === 'membership' ? 'membership' : '';
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -81,12 +85,13 @@ export default function Contact() {
                 </div>
                 <label className="mt-5 block">
                   <span className="label !text-ink-300">Subject / inquiry type</span>
-                  <select name="inquiry_type" required defaultValue="" className="field-dark [&>option]:bg-ink-900">
+                  <select name="inquiry_type" required defaultValue={inquiry} className="field-dark [&>option]:bg-ink-900">
                     <option value="" disabled>
                       Select an option...
                     </option>
                     <option value="quote">Request a Free Quote</option>
                     <option value="tracking">Tracking Issue / Inquiry</option>
+                    <option value="membership">Membership Sign-up</option>
                     <option value="partnership">Partnership Opportunities</option>
                     <option value="general">General Information</option>
                   </select>
@@ -97,6 +102,7 @@ export default function Contact() {
                     name="message"
                     required
                     rows={5}
+                    defaultValue={plan ? `I would like to join the ${plan} membership plan.` : ''}
                     placeholder="How can we help? For quotes, include weight, dimensions, origin, and destination."
                     className="field-dark resize-y"
                   />

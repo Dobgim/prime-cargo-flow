@@ -11,6 +11,7 @@ import { FESTIVE } from '../components/festive/season';
 import { NewsCard } from '../components/NewsCard';
 import { Solutions } from '../components/Solutions';
 import { NEWS } from '../data/news';
+import { MembershipPlans } from '../components/MembershipPlans';
 
 const HERO_SLIDES = [
   { src: '/images/port-aerial.jpg', label: 'Port operations' },
@@ -421,6 +422,44 @@ function LatestNews() {
   );
 }
 
+function MembershipSection() {
+  return (
+    <section className="bg-sand-50 py-24 sm:py-28">
+      <div className="container-x">
+        <div className="flex flex-col justify-between gap-6 md:flex-row md:items-end">
+          <SectionHeading
+            align="left"
+            eyebrow="Membership"
+            title={
+              <>
+                Ship more, <span className="text-signal-500">pay less</span>
+              </>
+            }
+            text="Join free in minutes. Paid plans save up to 20% on every shipment, include cargo insurance, and can be cancelled anytime."
+          />
+          <Reveal>
+            <Link to="/membership" className="btn-dark">
+              Compare plans <ArrowRight className="h-4 w-4" />
+            </Link>
+          </Reveal>
+        </div>
+        <div className="mt-12">
+          <MembershipPlans />
+        </div>
+        <Reveal>
+          <p className="mt-8 text-center text-sm text-ink-500">
+            Every client, member or not, is covered by our{' '}
+            <Link to="/policy" className="font-semibold text-signal-600 hover:underline">
+              Client Protection Policy
+            </Link>
+            .
+          </p>
+        </Reveal>
+      </div>
+    </section>
+  );
+}
+
 export function CtaBanner() {
   return (
     <section className="bg-sand-50 py-20">
@@ -458,6 +497,7 @@ export default function Home() {
       <Solutions />
       <ServicesShowcase />
       <TrackingBand />
+      <MembershipSection />
       <Testimonials />
       <LatestNews />
       <CtaBanner />
