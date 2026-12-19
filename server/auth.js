@@ -6,14 +6,22 @@ import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
 const COOKIE = 'pcf_admin';
 const MAX_AGE = 60 * 60 * 24 * 7; // 7 days
 
+/**
+ * Key that signs admin sessions. AUTH_SECRET is preferred; without it, a key is
+ * derived from server-only secrets (admin password and database URL), so login
+ * still works. Changing any of them signs everyone out.
+ */
 function secret() {
   const s = process.env.AUTH_SECRET || '';
-  if (s.length < 32) {
-    const err = new Error('Server login is not configured. Set AUTH_SECRET (at least 32 characters).');
+  if (s.length >= 32) return s;
+  const pass = process.env.ADMIN_PASSWORD || '';
+  const dbUrl = process.env.DATABASE_URL || process.env.POSTGRES_URL || '';
+  if (!pass) {
+    const err = new Error('Server login is not configured. Set ADMIN_PASSWORD.');
     err.status = 503;
     throw err;
   }
-  return s;
+  return createHash('sha256').update(`pcf-session|${process.env.ADMIN_EMAIL}|${pass}|${dbUrl}|${s}`).digest('hex');
 }
 
 const b64 = (buf) => Buffer.from(buf).toString('base64url');

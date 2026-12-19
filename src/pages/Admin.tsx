@@ -116,11 +116,16 @@ function Login({ onSuccess }: { onSuccess: () => void }) {
   const [user, setUser] = useState('');
   const [pass, setPass] = useState('');
   const [state, setState] = useState<'idle' | 'busy' | 'error' | 'ok'>('idle');
+  const [errorText, setErrorText] = useState('');
 
   async function submit(e: FormEvent) {
     e.preventDefault();
     setState('busy');
-    const ok = await loginAdmin(user.trim(), pass).catch(() => false);
+    setErrorText('');
+    const ok = await loginAdmin(user.trim(), pass).catch((err: unknown) => {
+      setErrorText(err instanceof Error ? err.message : 'Could not reach the server. Please try again.');
+      return false;
+    });
     if (ok) {
       setState('ok');
       setTimeout(onSuccess, 500);
@@ -153,7 +158,7 @@ function Login({ onSuccess }: { onSuccess: () => void }) {
               exit={{ opacity: 0, height: 0 }}
               className="mt-5 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-400"
             >
-              Invalid username or password. Please try again.
+              {errorText || 'Invalid username or password. Please try again.'}
             </motion.p>
           )}
         </AnimatePresence>
