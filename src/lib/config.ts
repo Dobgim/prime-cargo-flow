@@ -16,9 +16,9 @@ export const ADMIN_PATH: string = env.VITE_ADMIN_PATH || '/prime-cargo-operation
 export const CONTACT = {
   address: '123 Cargo Avenue, Global Port District, New York, NY 10001, USA',
   addressShort: '123 Cargo Avenue, NY 10001',
-  phone: '+1 (212) 555-0199',
-  phoneHref: 'tel:+12125550199',
-  tollFree: '+1 (800) 555-8899',
+  phone: '+1 (317) 225-7139',
+  phoneHref: 'tel:+13172257139',
+  tollFree: '+1 (317) 225-7139',
   email: ADMIN_EMAIL,
   hours: 'Mon – Sat: 8:00 AM – 8:00 PM',
 };
