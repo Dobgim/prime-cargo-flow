@@ -5,6 +5,7 @@ import {
   BellRing,
   BarChart3,
   CheckCircle2,
+  DollarSign,
   Eye,
   Globe2,
   Info,
@@ -31,6 +32,9 @@ import { FESTIVE } from '../components/festive/season';
 import { emptyShipment, STATUSES, type InvoicePayment, type Shipment, type TrackingEvent } from '../lib/types';
 
 // ---------------- Toasts ----------------
+const money = (amount: number) =>
+  new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(Number.isFinite(amount) ? amount : 0);
+
 type ToastKind = 'success' | 'error' | 'info' | 'warning';
 interface Toast {
   id: number;
@@ -316,10 +320,12 @@ function Dashboard({ toast, onLogout }: { toast: (k: ToastKind, m: string) => vo
     }
   }
 
+  const grandTotalAll = list.reduce((sum, s) => sum + (Number.isFinite(s.invoiceTotal) ? s.invoiceTotal : 0), 0);
   const stats = [
     { label: 'Total shipments', value: list.length, icon: Package, color: 'text-signal-400 bg-signal-500/10' },
     { label: 'In transit', value: list.filter((s) => s.status === 'IN TRANSIT').length, icon: Truck, color: 'text-sky-400 bg-sky-400/10' },
     { label: 'Delivered', value: list.filter((s) => s.status === 'DELIVERED').length, icon: PackageCheck, color: 'text-green-400 bg-green-500/10' },
+    { label: 'Grand total (all)', value: money(grandTotalAll), icon: DollarSign, color: 'text-amber-400 bg-amber-500/10' },
   ];
 
   const nav = (
@@ -407,7 +413,7 @@ function Dashboard({ toast, onLogout }: { toast: (k: ToastKind, m: string) => vo
 
         <div className="space-y-8 p-5 sm:p-8">
           {tab === 'dashboard' && (
-            <div className="grid gap-5 sm:grid-cols-3">
+            <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
               {stats.map((s, n) => (
                 <motion.div
                   key={s.label}
@@ -481,6 +487,7 @@ function ShipmentTable({
               {full && <th className="px-5 py-4 font-semibold">Service</th>}
               {full && <th className="px-5 py-4 font-semibold">Origin</th>}
               <th className="px-5 py-4 font-semibold">Destination</th>
+              <th className="px-5 py-4 font-semibold">Grand total</th>
               <th className="px-5 py-4 font-semibold">Status</th>
               <th className="px-5 py-4 text-right font-semibold">Actions</th>
             </tr>
@@ -488,13 +495,13 @@ function ShipmentTable({
           <tbody>
             {loading ? (
               <tr>
-                <td colSpan={6} className="px-5 py-10 text-center text-ink-400">
+                <td colSpan={7} className="px-5 py-10 text-center text-ink-400">
                   <Loader2 className="mx-auto h-6 w-6 animate-spin" />
                 </td>
               </tr>
             ) : rows.length === 0 ? (
               <tr>
-                <td colSpan={6} className="px-5 py-10 text-center text-ink-400">
+                <td colSpan={7} className="px-5 py-10 text-center text-ink-400">
                   No shipments yet.
                 </td>
               </tr>
@@ -511,6 +518,7 @@ function ShipmentTable({
                   {full && <td className="px-5 py-4 text-ink-300">{s.service}</td>}
                   {full && <td className="px-5 py-4 text-ink-300">{s.origin}</td>}
                   <td className="px-5 py-4 text-ink-300">{s.destination}</td>
+                  <td className="whitespace-nowrap px-5 py-4 font-mono font-semibold text-amber-300">{money(s.invoiceTotal)}</td>
                   <td className="px-5 py-4">
                     <span className={`whitespace-nowrap rounded-full px-3 py-1 text-[11px] font-bold uppercase ring-1 ${statusClasses(s.status, true)}`}>
                       {STATUS_LABEL[s.status] ?? s.status}
@@ -652,7 +660,7 @@ function ShipmentForm({
           {input('receiverPhone', 'Receiver number', { placeholder: '+1 987 654 3210' })}
           {input('origin', 'Origin *', { required: true, placeholder: 'City, Country' })}
           {input('destination', 'Destination *', { required: true, placeholder: 'City, Country' })}
-          {input('weight', 'Weight (kg) *', { required: true, placeholder: '0.0' })}
+          {input('weight', 'Weight *', { required: true, placeholder: 'e.g. 0 lb 3.50 oz or 5 kg' })}
           <label className="block">
             <span className="label !text-ink-300">Status *</span>
             <select required value={s.status} onChange={(e) => set('status', e.target.value)} className="field-dark [&>option]:bg-ink-900">
@@ -689,20 +697,27 @@ function ShipmentForm({
           <div className="rounded-2xl border border-white/10 bg-ink-950/50 p-5 sm:col-span-2">
             <div className="flex flex-wrap items-end justify-between gap-4">
               <div>
-                <h4 className="text-sm font-semibold text-signal-400">Invoice &amp; client payments</h4>
-                <p className="mt-1 text-xs text-ink-400">Set the invoice total and record payments received. The client can view this on their invoice.</p>
+                <h4 className="text-sm font-semibold text-signal-400">Grand total (total shipment amount) &amp; payments</h4>
+                <p className="mt-1 text-xs text-ink-400">
+                  Enter the total amount of the shipment. This exact price appears as both the item Price and the Grand Total on the customer&apos;s POS receipt.
+                </p>
               </div>
-              <label className="block w-full sm:w-56">
-                <span className="label !text-ink-300">Invoice total (USD)</span>
+              <label className="block w-full sm:w-64">
+                <span className="label !text-ink-300">Grand total / Shipment amount (USD) *</span>
                 <input
                   type="number"
                   min="0"
                   step="0.01"
-                  value={s.invoiceTotal}
-                  onChange={(e) => set('invoiceTotal', Number(e.target.value))}
-                  className="field-dark"
+                  placeholder="0.00"
+                  value={s.invoiceTotal === 0 ? '' : s.invoiceTotal}
+                  onChange={(e) => set('invoiceTotal', e.target.value === '' ? 0 : Math.max(0, Number(e.target.value) || 0))}
+                  className="field-dark font-mono text-base"
                 />
               </label>
+            </div>
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-signal-500/20 bg-signal-500/10 px-4 py-2.5 text-sm">
+              <span className="text-ink-200">Total amount shown on receipt (Grand Total):</span>
+              <span className="font-mono text-base font-bold text-white">{money(s.invoiceTotal)}</span>
             </div>
             <div className="mt-5 flex items-center justify-between">
               <span className="text-sm font-semibold text-ink-200">Payments received</span>

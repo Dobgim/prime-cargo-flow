@@ -142,7 +142,7 @@ function Idle() {
       {[
         { img: '/images/port-aerial.jpg', t: 'Find your tracking ID', d: 'It is on your shipping receipt and in your confirmation email.' },
         { img: '/images/land-transport.jpg', t: 'Follow it live', d: 'See your package move along its route at real-world speed.' },
-        { img: '/images/warehouse-racks.jpg', t: 'Keep your invoice', d: 'Print or download your invoice with a QR code.' },
+        { img: '/images/warehouse-racks.jpg', t: 'Keep your receipt', d: 'Print or download your shipping receipt with a QR code.' },
       ].map((c, n) => (
         <motion.div
           key={c.t}
@@ -230,9 +230,9 @@ function Receipt({ s }: { s: Shipment }) {
         <div className="mb-4 flex flex-wrap items-end justify-between gap-4">
           <div>
             <p className="flex items-center gap-2 text-sm font-semibold uppercase tracking-[0.15em] text-signal-600">
-              <FileText className="h-4 w-4" /> Shipment invoice
+              <FileText className="h-4 w-4" /> POS shipping receipt
             </p>
-            <p className="mt-1 text-sm text-ink-500">Shipment details, invoice total, payments received and the remaining balance.</p>
+            <p className="mt-1 text-sm text-ink-500">Your official receipt with tracking number, weight, grand total and QR code.</p>
           </div>
           <InvoiceActions s={s} target={invoiceRef} />
         </div>
