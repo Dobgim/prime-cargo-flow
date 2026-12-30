@@ -16,13 +16,15 @@ import {
   PackageCheck,
   Pencil,
   Plus,
+  ReceiptText,
   Trash2,
   Truck,
   X,
   XCircle,
 } from 'lucide-react';
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link } from 'react-router';
+import { PosReceipt, PosReceiptActions } from '../components/PosReceipt';
 import { deleteShipment, generateTrackingId, getAdminShipment, getAllShipments, hasAdminSession, loginAdmin, logoutAdmin, saveShipment } from '../lib/db';
 import { notifyShipmentCreated, notifyShipmentUpdated, sendReceiverReminder, type EmailResult, type FieldChange } from '../lib/email';
 import { nextMovement } from '../lib/movement';
@@ -196,6 +198,7 @@ function Dashboard({ toast, onLogout }: { toast: (k: ToastKind, m: string) => vo
   const [list, setList] = useState<Shipment[]>([]);
   const [loading, setLoading] = useState(true);
   const [editing, setEditing] = useState<{ shipment: Shipment; isNew: boolean } | null>(null);
+  const [receiptFor, setReceiptFor] = useState<Shipment | null>(null);
 
   const refresh = useCallback(async () => {
     setLoading(true);
@@ -449,6 +452,7 @@ function Dashboard({ toast, onLogout }: { toast: (k: ToastKind, m: string) => vo
             onEdit={openEdit}
             onDelete={remove}
             onRemind={remind}
+            onReceipt={setReceiptFor}
           />
         </div>
       </main>
@@ -456,7 +460,60 @@ function Dashboard({ toast, onLogout }: { toast: (k: ToastKind, m: string) => vo
       <AnimatePresence>
         {editing && <ShipmentForm key={editing.shipment.id} initial={editing.shipment} isNew={editing.isNew} onCancel={() => setEditing(null)} onSave={save} />}
       </AnimatePresence>
+
+      <AnimatePresence>
+        {receiptFor && <ReceiptModal shipment={receiptFor} onClose={() => setReceiptFor(null)} />}
+      </AnimatePresence>
     </div>
+  );
+}
+
+function ReceiptModal({ shipment, onClose }: { shipment: Shipment; onClose: () => void }) {
+  const receiptRef = useRef<HTMLDivElement>(null);
+
+  return (
+    <motion.div
+      className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/75 p-4 backdrop-blur-sm sm:p-8"
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      onClick={onClose}
+    >
+      <motion.div
+        initial={{ y: 30, opacity: 0, scale: 0.98 }}
+        animate={{ y: 0, opacity: 1, scale: 1 }}
+        exit={{ y: 30, opacity: 0 }}
+        transition={{ type: 'spring', damping: 28, stiffness: 300 }}
+        onClick={(e) => e.stopPropagation()}
+        className="w-full max-w-lg overflow-hidden rounded-3xl border border-white/10 bg-ink-900 shadow-2xl"
+      >
+        <div className="flex items-center justify-between border-b border-white/10 px-5 py-4 sm:px-6">
+          <div>
+            <h3 className="text-lg font-semibold text-white">POS shipping receipt</h3>
+            <p className="font-mono text-xs text-ink-400">{shipment.id}</p>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            className="grid h-9 w-9 place-items-center rounded-lg text-ink-300 hover:bg-white/10"
+            aria-label="Close receipt"
+          >
+            <X className="h-5 w-5" />
+          </button>
+        </div>
+
+        <div className="bg-ink-950/60 px-3 py-6 sm:px-6">
+          <PosReceipt ref={receiptRef} s={shipment} />
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/10 px-5 py-4 sm:px-6">
+          <PosReceiptActions s={shipment} target={receiptRef} />
+          <button type="button" onClick={onClose} className="btn border border-white/15 text-ink-200 hover:bg-white/5">
+            Close
+          </button>
+        </div>
+      </motion.div>
+    </motion.div>
   );
 }
 
@@ -468,6 +525,7 @@ function ShipmentTable({
   onEdit,
   onDelete,
   onRemind,
+  onReceipt,
 }: {
   rows: Shipment[];
   full: boolean;
@@ -476,6 +534,7 @@ function ShipmentTable({
   onEdit: (id: string) => void;
   onDelete: (id: string) => void;
   onRemind: (s: Shipment) => void;
+  onReceipt: (s: Shipment) => void;
 }) {
   return (
     <div className="overflow-hidden rounded-2xl border border-white/10 bg-ink-900">
@@ -537,6 +596,15 @@ function ShipmentTable({
                       >
                         {reminding === s.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <BellRing className="h-4 w-4" />}
                         <span className="hidden xl:inline">Send reminder</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => onReceipt(s)}
+                        title={`POS receipt for ${s.id}`}
+                        className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-amber-500/15 px-3 text-xs font-semibold text-amber-300 transition hover:bg-amber-500 hover:text-ink-950"
+                      >
+                        <ReceiptText className="h-4 w-4" />
+                        <span className="hidden xl:inline">POS receipt</span>
                       </button>
                       <IconBtn label="Edit" onClick={() => onEdit(s.id)}>
                         <Pencil className="h-4 w-4" />
@@ -699,7 +767,7 @@ function ShipmentForm({
               <div>
                 <h4 className="text-sm font-semibold text-signal-400">Grand total (total shipment amount) &amp; payments</h4>
                 <p className="mt-1 text-xs text-ink-400">
-                  Enter the total amount of the shipment. This exact price appears as both the item Price and the Grand Total on the customer&apos;s POS receipt.
+                  Enter the total amount of the shipment. This exact price appears on the shipment&apos;s POS receipt (in Admin) and on the customer&apos;s invoice.
                 </p>
               </div>
               <label className="block w-full sm:w-64">
